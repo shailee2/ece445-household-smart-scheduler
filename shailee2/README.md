@@ -78,3 +78,101 @@ design and incorporate more physical components and sensors.
 - Revise the proposal based on the professor's feedback.
 - Determine what components we need on our custom PCB.
 
+
+---
+
+## September 3, 2026 - Proposal Revisions
+
+### Objective
+
+Revise our initial project proposal based on the feedback
+from Professor Fliflet and incorporate more hardware into
+our design.
+
+### Work Completed
+
+I worked on modifying our proposal to make the project
+more hardware focused. Instead of using a Raspberry Pi,
+I proposed using a microcontroller with Wi-Fi capabilities
+and designing our own PCB.
+
+I also proposed replacing the home/away buttons with
+individual key hooks. Each hook would have a sensor that
+detects whether a user's keys are present.
+
+If it is time for a user to leave and their keys are still
+on the hook, the system will trigger an alert. Removing
+the keys from the hook will clear the alert.
+
+The hardware we are considering includes:
+
+- Wi-Fi enabled microcontroller
+- Custom PCB
+- RGB LED display
+- Mechanical switches or pressure sensors
+- Individual status LEDs
+- Piezo buzzer
+- Voltage regulation circuitry
+
+### Scheduling Logic
+
+The system will calculate the departure time for each user
+based on their event time, travel time, and preparation buffer.
+
+$$
+t_{departure} = t_{event} - t_{travel} - t_{buffer}
+\tag{1}
+$$
+
+The remaining time before departure can be calculated using:
+
+$$
+t_{remaining} = t_{departure} - t_{current}
+\tag{2}
+$$
+
+For example, if a user has an event at 2:00 PM, a travel
+time of 20 minutes, and a preparation buffer of 5 minutes,
+their departure time would be 1:35 PM.
+
+### Proposal Updates
+
+I submitted three revisions to our proposal today:
+
+- 1:23 PM: Added a custom PCB, microcontroller, key hook
+  sensors, LEDs, and audible alerts.
+- 1:26 PM: Simplified the travel time calculations to reduce
+  the software complexity of the project.
+- 1:28 PM: Submitted another version of the proposal with
+  more emphasis on the hardware components.
+
+For now, we are considering using preset travel times
+instead of live travel estimates so that we can focus
+more on the hardware implementation.
+
+### Design Changes
+
+| Component | Initial Design | Updated Design |
+|---|---|---|
+| Processor | Raspberry Pi | Wi-Fi microcontroller |
+| PCB | Not specified | Custom PCB |
+| User detection | Manual buttons | Key hook sensors |
+| Alerts | Visual | Visual and audible |
+| Travel times | Live estimates | Preset travel times |
+
+### Initial Requirements
+
+- Support at least three users.
+- Display individual departure countdowns.
+- Support multiple transportation methods.
+- Detect key presence with at least 90% accuracy.
+- Provide visual and audible departure alerts.
+
+### Next Steps
+
+- Research ESP32 microcontroller options.
+- Research RGB LED matrices and their interfaces.
+- Determine how to implement the key hook sensors.
+- Research power supplies and voltage regulators.
+- Begin developing the system block diagram.
+
