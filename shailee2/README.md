@@ -176,3 +176,120 @@ more on the hardware implementation.
 - Research power supplies and voltage regulators.
 - Begin developing the system block diagram.
 
+
+---
+
+## September 10, 2026 - System Architecture and Requirements
+
+### Objective
+
+Refine our project design, determine the main subsystems,
+and establish requirements for the final product.
+
+### Display Design
+
+We decided to use two 64x64 RGB LED matrices placed next
+to each other. This will give us more space to display
+multiple users and their upcoming events.
+
+The total width of the display will be:
+
+$$
+W_{total} = 2(64) = 128 \text{ pixels}
+\tag{3}
+$$
+
+The total number of pixels will be:
+
+$$
+N_{pixels} = 128 \times 64 = 8192
+\tag{4}
+$$
+
+Each user will have their own section on the display.
+We want to display their name, upcoming event, departure
+countdowns, and any alerts.
+
+### Travel Time Calculations
+
+We want to incorporate live travel time estimates into
+our design so that users can determine when they need
+to leave based on different transportation methods.
+
+The three transportation methods we plan to support are:
+
+- Walking
+- Driving
+- Bus
+
+Each transportation method will have its own departure
+countdown since the travel times will be different.
+
+With a minimum of three users, the system will need
+to maintain at least nine individual countdowns.
+
+$$
+N_{countdowns} = 3 \times 3 = 9
+\tag{5}
+$$
+
+### System Architecture
+
+We divided our project into several subsystems to make
+the design and implementation more manageable.
+
+| Subsystem | Function |
+|---|---|
+| Power | Supply power to the PCB and RGB matrices |
+| Central Control | Process data and manage the system |
+| Display | Display events, countdowns, and alerts |
+| Key Detection | Detect whether users' keys are present |
+| Audio | Provide audible departure alerts |
+| Communication | Retrieve calendar and travel data and send notifications |
+
+### High-Level Requirements
+
+| Requirement | Target |
+|---|---|
+| Number of users | At least 3 |
+| Display resolution | 128x64 pixels |
+| Countdown refresh | Within 60 seconds |
+| Departure time accuracy | Within 1 minute |
+| Departure alert timing | Within 10 seconds |
+| Key detection accuracy | At least 90% |
+| Phone notification initiation | Within 30 seconds |
+
+These are the initial design targets that we will use
+when developing our verification procedures.
+
+The accuracy of the key detection subsystem can be
+calculated using:
+
+$$
+Accuracy = \frac{N_{correct}}{N_{total}} \times 100\%
+\tag{6}
+$$
+
+### Hardware Considerations
+
+One of the main things we need to account for is the
+difference in operating voltages between the RGB matrices
+and the microcontroller.
+
+The matrices require a 5V power supply, while the
+microcontroller operates at 3.3V. We will need to research
+voltage regulators and logic level buffers to make sure
+the components can communicate properly.
+
+We also need to make sure the power supply can provide
+enough current to both RGB matrices without affecting
+the operation of the microcontroller.
+
+### Next Steps
+
+- Select a specific ESP32 microcontroller.
+- Research the HUB75 interface for the RGB matrices.
+- Determine the current and voltage requirements.
+- Research voltage regulators and logic level buffers.
+- Begin developing the PCB schematic in KiCad.
+- Develop more detailed subsystem requirements.
