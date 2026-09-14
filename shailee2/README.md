@@ -293,3 +293,105 @@ the operation of the microcontroller.
 - Research voltage regulators and logic level buffers.
 - Begin developing the PCB schematic in KiCad.
 - Develop more detailed subsystem requirements.
+
+
+---
+
+## September 14, 2026 - PCB Assembly
+
+### Objective
+
+Begin assembling the PCB and determine how to test the
+board before connecting the external components.
+
+### Work Completed
+
+I received the PCB and started soldering components onto
+the board.
+
+The PCB will serve as the main connection between the
+microcontroller and the other subsystems in our project.
+
+While assembling the PCB, I need to account for:
+
+- Component orientation and pin numbering.
+- Alignment between components and their footprints.
+- Solder bridges between adjacent pins.
+- Power and ground connections.
+- Connections between the PCB and external peripherals.
+
+### Power Distribution
+
+Our system requires two different operating voltages:
+
+- 5V for the RGB LED matrices.
+- 3.3V for the ESP32 and associated circuitry.
+
+The voltage regulator will convert the 5V input to 3.3V
+for the microcontroller.
+
+The acceptable voltage range can be calculated using:
+
+$$
+V_{min} = V_{nominal}(1 - tolerance)
+\tag{7}
+$$
+
+$$
+V_{max} = V_{nominal}(1 + tolerance)
+\tag{8}
+$$
+
+For the 5V rail with a tolerance of 5%:
+
+$$
+V_{min} = 5(0.95) = 4.75V
+$$
+
+$$
+V_{max} = 5(1.05) = 5.25V
+$$
+
+For the 3.3V rail with a tolerance of 3%:
+
+$$
+V_{min} = 3.3(0.97) = 3.201V
+$$
+
+$$
+V_{max} = 3.3(1.03) = 3.399V
+$$
+
+| Power Rail | Nominal | Minimum | Maximum |
+|---|---|---|---|
+| 5V | 5.0V | 4.75V | 5.25V |
+| 3.3V | 3.3V | 3.201V | 3.399V |
+
+### PCB Verification Plan
+
+Before connecting the RGB matrices, I want to verify
+that the PCB is receiving and distributing power correctly.
+
+The planned testing procedure is:
+
+1. Inspect the solder connections.
+2. Use a multimeter to check for shorts between power
+   and ground before applying power.
+3. Check continuity between ground connections.
+4. Connect the power supply to the PCB.
+5. Measure the input voltage.
+6. Measure the output of the voltage regulator.
+7. Verify that the ESP32 is receiving 3.3V.
+8. Attempt to upload a basic program to the ESP32.
+
+Testing the PCB independently will make it easier to
+identify hardware issues before integrating the other
+subsystems.
+
+### Next Steps
+
+- Continue inspecting the PCB.
+- Verify the power supply and voltage regulator.
+- Test communication with the ESP32.
+- Review the PCB layout and connections.
+- Begin testing individual peripherals.
