@@ -120,16 +120,18 @@ The system will calculate the departure time for each user
 based on their event time, travel time, and preparation buffer.
 
 $$
-t_{departure} = t_{event} - t_{travel} - t_{buffer}
-\tag{1}
+t_{\mathrm{departure}} = t_{\mathrm{event}} - t_{\mathrm{travel}} - t_{\mathrm{buffer}}
 $$
+
+*Equation (1)*
 
 The remaining time before departure can be calculated using:
 
 $$
-t_{remaining} = t_{departure} - t_{current}
-\tag{2}
+t_{\mathrm{remaining}} = t_{\mathrm{departure}} - t_{\mathrm{current}}
 $$
+
+*Equation (2)*
 
 For example, if a user has an event at 2:00 PM, a travel
 time of 20 minutes, and a preparation buffer of 5 minutes,
@@ -195,16 +197,18 @@ multiple users and their upcoming events.
 The total width of the display will be:
 
 $$
-W_{total} = 2(64) = 128 \text{ pixels}
-\tag{3}
+W_{\mathrm{total}} = 2(64) = 128 \text{ pixels}
 $$
+
+*Equation (3)*
 
 The total number of pixels will be:
 
 $$
-N_{pixels} = 128 \times 64 = 8192
-\tag{4}
+N_{\mathrm{pixels}} = 128 \times 64 = 8192
 $$
+
+*Equation (4)*
 
 Each user will have their own section on the display.
 We want to display their name, upcoming event, departure
@@ -229,9 +233,10 @@ With a minimum of three users, the system will need
 to maintain at least nine individual countdowns.
 
 $$
-N_{countdowns} = 3 \times 3 = 9
-\tag{5}
+N_{\mathrm{countdowns}} = 3 \times 3 = 9
 $$
+
+*Equation (5)*
 
 ### System Architecture
 
@@ -266,9 +271,10 @@ The accuracy of the key detection subsystem can be
 calculated using:
 
 $$
-Accuracy = \frac{N_{correct}}{N_{total}} \times 100\%
-\tag{6}
+Accuracy = \frac{N_{\mathrm{correct}}}{N_{\mathrm{total}}} \times 100\%
 $$
+
+*Equation (6)*
 
 ### Hardware Considerations
 
@@ -333,33 +339,35 @@ for the microcontroller.
 The acceptable voltage range can be calculated using:
 
 $$
-V_{min} = V_{nominal}(1 - tolerance)
-\tag{7}
+V_{\mathrm{min}} = V_{\mathrm{nominal}}(1 - tolerance)
 $$
 
+*Equation (7)*
+
 $$
-V_{max} = V_{nominal}(1 + tolerance)
-\tag{8}
+V_{\mathrm{max}} = V_{\mathrm{nominal}}(1 + tolerance)
 $$
+
+*Equation (8)*
 
 For the 5V rail with a tolerance of 5%:
 
 $$
-V_{min} = 5(0.95) = 4.75V
+V_{\mathrm{min}} = 5(0.95) = 4.75V
 $$
 
 $$
-V_{max} = 5(1.05) = 5.25V
+V_{\mathrm{max}} = 5(1.05) = 5.25V
 $$
 
 For the 3.3V rail with a tolerance of 3%:
 
 $$
-V_{min} = 3.3(0.97) = 3.201V
+V_{\mathrm{min}} = 3.3(0.97) = 3.201V
 $$
 
 $$
-V_{max} = 3.3(1.03) = 3.399V
+V_{\mathrm{max}} = 3.3(1.03) = 3.399V
 $$
 
 | Power Rail | Nominal | Minimum | Maximum |
@@ -462,8 +470,9 @@ The resistance of a copper trace can be calculated using:
 
 $$
 R = \rho \frac{L}{wt}
-\tag{9}
 $$
+
+*Equation (9)*
 
 Where:
 
@@ -475,9 +484,10 @@ Where:
 The voltage drop across the trace is:
 
 $$
-V_{drop} = IR
-\tag{10}
+V_{\mathrm{drop}} = IR
 $$
+
+*Equation (10)*
 
 Increasing the trace width reduces resistance and voltage
 drop. This is especially important for the power connections.
