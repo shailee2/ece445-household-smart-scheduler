@@ -395,3 +395,97 @@ subsystems.
 - Test communication with the ESP32.
 - Review the PCB layout and connections.
 - Begin testing individual peripherals.
+
+
+---
+
+## September 26, 2026 - PCB Layout and Component Placement
+
+### Objective
+
+Develop the PCB layout in KiCad and determine how to
+organize the components before routing the connections.
+
+### PCB Development
+
+Our PCB needs to connect the microcontroller to the
+display, key detection, audio, and power subsystems.
+
+Some of the main considerations for the PCB layout are:
+
+- Keeping power connections separate from sensitive signals.
+- Placing decoupling capacitors close to the corresponding ICs.
+- Making external connectors easily accessible.
+- Minimizing the length of important signal connections.
+- Providing a common ground between the different subsystems.
+- Leaving enough space between components for soldering.
+
+### Component Placement
+
+The PCB design includes components for the following functions:
+
+| Circuit | Purpose |
+|---|---|
+| Microcontroller | Process data and control peripherals |
+| Voltage regulator | Convert 5V to 3.3V |
+| Logic level buffers | Interface with the RGB matrices |
+| Display connectors | Connect the HUB75 signals |
+| USB interface | Program the microcontroller |
+| Sensor connections | Receive input from the key hooks |
+| Capacitors | Stabilize the power supply |
+| Resistors | Provide pull-up, pull-down, and current limiting functions |
+
+### KiCad Design Progress
+
+The following PCB backups were saved during the layout
+process.
+
+| Backup Time | Footprints | Routed Segments | Vias |
+|---|---:|---:|---:|
+| 11:26 AM | 57 | 0 | 0 |
+| 11:36 AM | 57 | 0 | 0 |
+| 11:47 AM | 57 | 0 | 0 |
+
+At this stage, the board contains 57 footprints.
+Routing has not been completed in these PCB versions.
+
+The next step is to connect the components according
+to the schematic while accounting for trace width,
+clearance, and power distribution.
+
+### Routing Considerations
+
+The power traces need to be able to handle the expected
+current without causing excessive voltage drops.
+
+The resistance of a copper trace can be calculated using:
+
+$$
+R = \rho \frac{L}{wt}
+\tag{9}
+$$
+
+Where:
+
+- rho = resistivity of copper
+- L = trace length
+- w = trace width
+- t = copper thickness
+
+The voltage drop across the trace is:
+
+$$
+V_{drop} = IR
+\tag{10}
+$$
+
+Increasing the trace width reduces resistance and voltage
+drop. This is especially important for the power connections.
+
+### Next Steps
+
+- Begin routing the PCB connections.
+- Determine appropriate trace widths for power and signals.
+- Review the component footprints against their datasheets.
+- Check for clearance issues.
+- Run the KiCad design rule checker after routing.
