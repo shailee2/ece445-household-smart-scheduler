@@ -607,3 +607,121 @@ the schematic before submitting it for manufacturing.
 - Check manufacturing constraints.
 - Run DRC on the completed layout.
 
+
+---
+
+## September 29, 2026 - PCB Refinement and Interface Research
+
+### Objective
+
+Review the progress of the PCB layout and research the
+software interfaces needed for calendar integration and
+RGB matrix control.
+
+### PCB Refinement
+
+The PCB layout continued to be refined following the
+previous routing work.
+
+Four PCB backups from this date contain the following
+routing statistics:
+
+| Parameter | September 28 | September 29 |
+|---|---:|---:|
+| Footprints | 57 | 57 |
+| Routed segments | 758 | 773 |
+| Vias | 171 | 173 |
+
+The increase in routed segments was:
+
+$$
+\Delta N_{\mathrm{segments}} = 773 - 758 = 15
+$$
+
+*Equation (13): Additional routed segments*
+
+The increase in vias was:
+
+$$
+\Delta N_{\mathrm{vias}} = 173 - 171 = 2
+$$
+
+*Equation (14): Additional vias*
+
+The routing statistics show smaller changes compared
+to the previous PCB revisions.
+
+### Google Calendar API Research
+
+I researched the Google Calendar Events API to determine
+how we can retrieve upcoming events for each user.
+
+The information we need from each calendar event includes:
+
+- Event name
+- Event start time
+- Event location
+
+The event start time and location will be used to
+calculate when the user needs to leave.
+
+We also need to account for events that do not have a
+location or have missing information.
+
+The ESP32 will need an internet connection to retrieve
+calendar information and update the displayed events.
+
+### RGB Matrix Library Research
+
+I researched the ESP32-HUB75-MatrixPanel-DMA library
+to determine how we can control the RGB LED matrices
+using the ESP32.
+
+The HUB75 interface uses several types of signals:
+
+| Signal | Function |
+|---|---|
+| R1, G1, B1 | RGB data for the upper portion of the panel |
+| R2, G2, B2 | RGB data for the lower portion of the panel |
+| A, B, C, D, E | Row addressing |
+| CLK | Clock signal |
+| LAT | Latch signal |
+| OE | Output enable |
+| GND | Common ground |
+
+The RGB matrices require continuous refreshing to
+maintain the displayed image.
+
+The library uses Direct Memory Access (DMA), which
+allows the display data to be transferred without
+requiring the processor to manually control every
+individual signal transition.
+
+This is useful for our project because the ESP32 also
+needs to retrieve calendar data, calculate countdowns,
+monitor key sensors, and control alerts.
+
+### Potential Challenges
+
+- Assigning GPIO pins for all required peripherals.
+- Interfacing 3.3V microcontroller signals with the
+  5V RGB matrices.
+- Maintaining display refresh while retrieving data.
+- Handling missing calendar event information.
+- Preventing network requests from delaying alerts.
+- Configuring two RGB matrices as one continuous display.
+
+### References
+
+- [Google Calendar API - Events](https://developers.google.com/workspace/calendar/api/v3/reference/events)
+- [ESP32 HUB75 MatrixPanel DMA Library](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA)
+
+### Next Steps
+
+- Determine the GPIO assignments for the RGB matrices.
+- Research logic level buffers for the HUB75 signals.
+- Determine how to retrieve and process calendar events.
+- Establish departure calculation and alert timing requirements.
+- Develop the firmware structure for the ESP32.
+
+
