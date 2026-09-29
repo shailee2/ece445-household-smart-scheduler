@@ -499,3 +499,111 @@ drop. This is especially important for the power connections.
 - Review the component footprints against their datasheets.
 - Check for clearance issues.
 - Run the KiCad design rule checker after routing.
+
+
+---
+
+## September 28, 2026 - PCB Routing
+
+### Objective
+
+Continue developing the PCB layout and route the connections
+between the microcontroller and the other components.
+
+### Work Completed
+
+We continued working on the PCB layout in KiCad. Now that
+the components have been placed, we need to route the
+connections based on the schematic.
+
+Some of the main connections on the PCB include:
+
+- 5V input and power distribution.
+- 3.3V regulator output to the microcontroller.
+- GPIO connections to the logic level buffers.
+- Connections between the buffers and HUB75 connectors.
+- USB data connections for programming the ESP32.
+- Key detection inputs.
+- Audio control signals.
+- Ground connections.
+
+### PCB Routing Progress
+
+Five PCB backups were saved throughout the routing process.
+The first and last backups show the following progress:
+
+| Parameter | First Backup | Last Backup |
+|---|---:|---:|
+| Footprints | 57 | 57 |
+| Routed segments | 267 | 758 |
+| Vias | 64 | 171 |
+
+The number of routed segments increased by:
+
+$$
+\Delta N_{\mathrm{segments}} = 758 - 267 = 491
+$$
+
+*Equation (11): Change in routed segments*
+
+The number of vias increased by:
+
+$$
+\Delta N_{\mathrm{vias}} = 171 - 64 = 107
+$$
+
+*Equation (12): Change in vias*
+
+The number of components remained the same throughout
+these revisions.
+
+These counts show the progress of the PCB routing but
+do not necessarily indicate that every connection has
+been completed correctly.
+
+### Routing Considerations
+
+One of the challenges with routing the PCB is fitting
+all of the connections between the microcontroller and
+the external components without overlapping traces.
+
+Using vias allows traces to transition between copper
+layers when connections cannot be routed on the same layer.
+
+Some things to consider while routing:
+
+- Avoid unnecessary vias when possible.
+- Keep power traces sufficiently wide.
+- Keep decoupling capacitors close to the IC power pins.
+- Maintain appropriate clearance between traces.
+- Keep USB data traces close together.
+- Maintain a common ground between the subsystems.
+- Keep signal connections as short as reasonably possible.
+
+The RGB matrices will receive power directly from the
+external power supply rather than drawing their full
+operating current through the microcontroller PCB.
+
+### Verification Plan
+
+Once routing is complete, we need to use the KiCad
+Design Rules Checker (DRC) to check for:
+
+- Unconnected nets.
+- Copper clearance violations.
+- Shorted connections.
+- Incorrect trace widths.
+- Footprint and pad connection issues.
+
+We also need to compare the final PCB layout against
+the schematic before submitting it for manufacturing.
+
+### Next Steps
+
+- Review the remaining PCB connections.
+- Continue refining the routing.
+- Verify power and ground connections.
+- Review component footprints.
+- Check manufacturing constraints.
+- Run DRC on the completed layout.
+
