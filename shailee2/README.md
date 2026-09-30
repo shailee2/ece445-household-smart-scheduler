@@ -725,3 +725,141 @@ monitor key sensors, and control alerts.
 - Develop the firmware structure for the ESP32.
 
 
+---
+
+## September 30, 2026 - Physical Design and Audio Subsystem
+
+### Objective
+
+Develop the physical appearance of the Household Smart
+Scheduler and refine the key detection and audio subsystems.
+
+### Physical Design
+
+We want the final product to be a wall-mounted board
+that household members can place near their front door.
+
+The physical design will consist of:
+
+- Two adjacent 64x64 RGB LED matrices.
+- Six individual key hooks.
+- Status LEDs associated with the key hooks.
+- A speaker for departure alerts.
+- A custom PCB to control the system.
+- An enclosure to hold the electronics and wiring.
+
+Each user will have their own section on the display
+and a corresponding key hook below the display.
+
+Although our minimum requirement is to support three
+users, we want the physical design to accommodate up
+to six users.
+
+![Physical Appearance Concept](visuals/figure01_physical_design.png)
+
+*Figure 1: Physical appearance concept for the Household Smart Scheduler.*
+
+### Display Layout
+
+With six possible user sections, the available horizontal
+space for each user is approximately:
+
+$$
+W_{\mathrm{user}} = \frac{128}{6} \approx 21.33
+$$
+
+*Equation (15): Available display width per user in pixels*
+
+We will allocate approximately 20 pixels to each user
+when all six user positions are active. The remaining
+pixels can be used for spacing and separating the
+individual sections.
+
+Each section will contain the user's initial and
+countdowns for bus, car, and walking.
+
+### Display Color States
+
+Each user will have an assigned color during normal
+operation. Yellow and red will be reserved for
+departure warnings.
+
+| State | Display Color | Description |
+|---|---|---|
+| Normal | Assigned user color | Departure time is not approaching |
+| Warning | Yellow | Departure time is approaching |
+| Leave Now | Red | User has reached their departure time |
+
+### Key Hook Mechanism
+
+We are planning to use spring-loaded key hooks with
+mechanical switches to detect whether keys are present.
+
+When keys are placed on a hook, their weight will cause
+the hook mechanism to move and change the state of
+the corresponding switch.
+
+When the keys are removed, the spring will return the
+hook to its original position.
+
+The MCP23017 I/O expander will allow the ESP32 to
+monitor multiple key switches without requiring a
+separate microcontroller GPIO pin for every input.
+
+Some considerations for the mechanical design include:
+
+- The hook should support different weights of keys.
+- The spring should return the hook to its original
+  position when the keys are removed.
+- The switch should reliably distinguish between
+  key-present and key-removed states.
+- Repeated use should not damage the switch or hook.
+- The hook should be easy for the user to access.
+
+### Audio Subsystem
+
+We decided to replace the original piezo buzzer with
+a speaker-based audio subsystem.
+
+Instead of producing a single-frequency tone, the
+speaker will play a stored music clip when a user
+reaches their departure time.
+
+The audio subsystem will require:
+
+- Stored digital audio data.
+- An I2S interface from the ESP32.
+- A digital audio amplifier.
+- A speaker.
+- Firmware to control audio playback.
+
+The ESP32 will send digital audio data to the amplifier
+through the I2S interface. The amplifier will then drive
+the speaker.
+
+### Integration Considerations
+
+One concern with adding music playback is that the
+microcontroller needs to continue performing its other
+tasks while the audio is playing.
+
+The system must still be able to:
+
+- Update the RGB matrices.
+- Maintain departure countdowns.
+- Monitor the key switches.
+- Retrieve calendar and travel information.
+- Send phone notifications.
+
+We need to account for these simultaneous operations
+when developing the firmware.
+
+### Next Steps
+
+- Research compatible I2S audio amplifiers and speakers.
+- Determine the audio subsystem power requirements.
+- Refine the spring-loaded key hook mechanism.
+- Determine the placement of the PCB and speaker.
+- Develop the system block diagram.
+- Continue working on the design document.
+
