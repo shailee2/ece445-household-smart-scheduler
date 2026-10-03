@@ -863,3 +863,165 @@ when developing the firmware.
 - Develop the system block diagram.
 - Continue working on the design document.
 
+
+---
+
+## October 2, 2026 - System Block Diagram and Design Document
+
+### Objective
+
+Continue developing the design document and establish
+the connections between the different subsystems of
+the Household Smart Scheduler.
+
+### System Block Diagram
+
+We organized our design into five main subsystems:
+
+- Power Subsystem
+- Central Control Subsystem
+- Display Subsystem
+- Hook Detection Subsystem
+- Audio Alert Subsystem
+
+The ESP32-S3 will act as the central controller and
+coordinate communication between the subsystems.
+
+![System Block Diagram](visuals/figure02_block_diagram.png)
+
+*Figure 2: Communication paths between the subsystems and external devices.*
+
+### Subsystem Communication
+
+Each subsystem requires a different method of
+communication with the central controller.
+
+| Subsystem or Device | Interface |
+|---|---|
+| RGB LED matrices | HUB75 |
+| Key detection | I2C |
+| Audio amplifier | I2S |
+| Google Calendar | Wi-Fi |
+| Travel time API | Wi-Fi |
+| Phone notifications | Wi-Fi |
+| Firmware programming | USB |
+
+One advantage of using these different interfaces is
+that we can separate the functionality of the
+subsystems while controlling everything through
+the ESP32.
+
+### Power Subsystem
+
+The power subsystem will provide a regulated 5V
+supply to the system.
+
+The RGB matrices and audio amplifier will operate
+using the 5V rail. A voltage regulator will provide
+3.3V to the ESP32 and low-voltage logic components.
+
+All subsystems must share a common ground.
+
+The electrical power consumed by a component can
+be calculated using:
+
+$$
+P = VI
+$$
+
+*Equation (16): Electrical power*
+
+The total current drawn from the power supply will
+depend on the current requirements of each subsystem.
+
+$$
+I_{\mathrm{total}} = I_{\mathrm{display}} + I_{\mathrm{PCB}} + I_{\mathrm{audio}}
+$$
+
+*Equation (17): Estimated total supply current*
+
+The RGB matrices are expected to consume the most
+power, especially when displaying bright colors
+across both panels.
+
+### Central Control Subsystem
+
+The ESP32-S3 will be responsible for:
+
+- Establishing a Wi-Fi connection.
+- Retrieving upcoming calendar events.
+- Retrieving transportation travel times.
+- Calculating departure times.
+- Maintaining individual user states.
+- Updating the RGB matrices.
+- Reading key detection inputs.
+- Triggering music playback.
+- Sending phone notifications.
+
+The controller needs to maintain accurate departure
+countdowns even when it is communicating with
+external APIs.
+
+### Display Subsystem
+
+The display subsystem will consist of two cascaded
+64x64 RGB LED matrices.
+
+The ESP32 will send display data through the HUB75
+interface. Logic level buffers will be used between
+the microcontroller and the display connections.
+
+The display will continuously show each user's
+departure countdowns and update the colors based
+on their current departure state.
+
+### Hook Detection Subsystem
+
+The key detection subsystem will use mechanical
+switches associated with the individual key hooks.
+
+The MCP23017 I/O expander communicates with the
+ESP32 through I2C and provides additional inputs
+and outputs.
+
+This will reduce the number of GPIO pins required
+on the ESP32 for the key detection subsystem.
+
+### Audio Alert Subsystem
+
+The audio subsystem will use an I2S amplifier
+connected to a speaker.
+
+When a user reaches their departure time, the
+ESP32 will initiate playback of a stored music clip.
+
+The audio alert should occur at approximately the
+same time as the visual departure alert.
+
+### Subsystem Verification Planning
+
+We need to develop individual verification procedures
+for each subsystem before integrating the entire system.
+
+| Subsystem | Planned Verification |
+|---|---|
+| Power | Measure voltage rails using a multimeter |
+| Central Control | Compare calculated departure times against reference values |
+| Display | Verify countdowns, colors, and display updates |
+| Hook Detection | Test repeated key placement and removal |
+| Audio | Measure sound level and alert timing |
+| Communication | Verify API responses and phone notifications |
+
+Testing each subsystem independently should make it
+easier to determine the source of any issues that
+occur during system integration.
+
+### Next Steps
+
+- Finalize component selection.
+- Develop detailed requirements for each subsystem.
+- Determine power supply capacity.
+- Review GPIO assignments and communication interfaces.
+- Develop quantitative verification procedures.
+- Continue refining the design document.
+
