@@ -1025,3 +1025,202 @@ occur during system integration.
 - Develop quantitative verification procedures.
 - Continue refining the design document.
 
+
+---
+
+## October 6, 2026 - Component Selection and Subsystem Requirements
+
+### Objective
+
+Refine the component selection, determine the power
+requirements of the system, and develop more detailed
+requirements and verification procedures.
+
+### Component Selection
+
+My main hardware responsibilities include selecting
+PCB components, reviewing their footprints, and
+making sure the components are compatible with the
+ESP32 and the other subsystems.
+
+The following components are being considered for
+our system:
+
+| Component | Function |
+|---|---|
+| ESP32-S3-WROOM-1 | Central microcontroller |
+| 64x64 HUB75 RGB matrices | Visual display |
+| Logic level buffers | Interface between the ESP32 and matrices |
+| 3.3V voltage regulator | Supply power to the ESP32 |
+| MCP23017 | GPIO expansion |
+| Mechanical microswitches | Key presence detection |
+| MAX98357A | I2S audio amplifier |
+| Speaker | Audible departure alerts |
+| USB-C connector | Firmware programming |
+| 5V external power supply | Main system power |
+
+When selecting components, I need to consider:
+
+- Operating voltage.
+- Maximum current requirements.
+- Communication interfaces.
+- Package and footprint compatibility.
+- Component availability.
+- Soldering difficulty.
+- Compatibility with the other subsystems.
+
+### Power Budget
+
+The two RGB matrices will consume significantly more
+current than the ESP32 and the other PCB components.
+
+Our design target is a 5V power supply capable of
+providing at least 10A.
+
+The minimum rated power capacity is:
+
+$$
+P_{\mathrm{min}} = 5 \times 10 = 50\ \mathrm{W}
+$$
+
+*Equation (18): Minimum power supply capacity*
+
+The RGB matrices will receive power directly from
+the 5V supply. The voltage regulator will only need
+to supply the components operating at 3.3V.
+
+### Voltage Regulator Considerations
+
+A linear voltage regulator dissipates power when
+converting a higher input voltage to a lower
+output voltage.
+
+The power dissipated by the regulator is:
+
+$$
+P_{\mathrm{loss}} = (V_{\mathrm{in}} - V_{\mathrm{out}})I_{\mathrm{out}}
+$$
+
+*Equation (19): Voltage regulator power dissipation*
+
+For example, if the regulator supplies 300mA:
+
+$$
+P_{\mathrm{loss}} = (5 - 3.3)(0.3) = 0.51\ \mathrm{W}
+$$
+
+This example shows why the current rating and thermal
+characteristics of the regulator are important.
+
+The ideal efficiency of a linear regulator, ignoring
+its quiescent current, is approximately:
+
+$$
+\eta = \frac{3.3}{5} \times 100\% = 66\%
+$$
+
+*Equation (20): Approximate linear regulator efficiency*
+
+We need to make sure the selected regulator can
+handle the ESP32 current requirements, especially
+during Wi-Fi communication.
+
+### Power Subsystem Requirements
+
+| Requirement | Acceptance Criteria |
+|---|---|
+| 5V supply voltage | 4.75V to 5.25V |
+| 3.3V regulator output | 3.201V to 3.399V |
+| Supply current | Below rated continuous current |
+| Ground connections | Electrical continuity |
+| Transient operation | Both rails remain within tolerance |
+| Component temperature | Below manufacturer-rated limits |
+
+### Updated High-Level Requirements
+
+We are developing more specific timing requirements
+for the system so that we can quantitatively verify
+its performance.
+
+| Requirement | Target |
+|---|---|
+| Simultaneous users | At least 3 |
+| Transportation modes per user | 3 |
+| Countdown update interval | At most 60 seconds |
+| Departure calculation error | At most 60 seconds |
+| LEAVE_NOW transition error | At most 100ms |
+| Key detection accuracy | At least 90% |
+| Phone notification initiation | Within 1 second |
+| Visual alert initiation | Within 100ms |
+| Audio alert initiation | Within 100ms |
+| Visual and audio synchronization | Within 100ms |
+| Speaker volume at 1m | 65-85 dBA |
+
+### Timing Tolerance Analysis
+
+The controller will calculate and store departure
+timestamps locally.
+
+This is important because Wi-Fi communication and
+external API requests may introduce delays that
+could affect when an alert is triggered.
+
+The departure transition timing error can be
+calculated using:
+
+$$
+e_t = |t_{\mathrm{actual}} - t_{\mathrm{departure}}|
+$$
+
+*Equation (21): Departure transition timing error*
+
+The difference between the visual and audio alert
+start times can be calculated using:
+
+$$
+e_{\mathrm{sync}} = |t_{\mathrm{visual}} - t_{\mathrm{audio}}|
+$$
+
+*Equation (22): Visual and audio synchronization error*
+
+Both timing errors should be no greater than 100ms.
+
+### Quantitative Verification Plan
+
+| Test | Equipment or Method | Acceptance Criteria |
+|---|---|---|
+| 5V rail | Digital multimeter | 4.75-5.25V |
+| 3.3V rail | Digital multimeter | 3.201-3.399V |
+| Ground continuity | Digital multimeter | Continuous ground connections |
+| Maximum current | Current meter | Below supply rating |
+| Voltage transients | Oscilloscope | Rails remain within tolerance |
+| Thermal performance | Thermometer | Below component temperature ratings |
+| Key detection | 100 controlled trials | At least 90 correct |
+| Countdown accuracy | Known event and travel times | Error within 60 seconds |
+| Alert timing | Timestamp or oscilloscope comparison | Error within 100ms |
+| Speaker volume | Sound level meter at 1m | 65-85 dBA |
+
+For the power subsystem, we plan to measure the
+voltage rails under several operating conditions:
+
+- Idle operation.
+- Normal display operation.
+- Active Wi-Fi communication.
+- Maximum intended display brightness.
+- Audio playback.
+- Simultaneous subsystem operation.
+
+We also plan to monitor maximum system current for
+at least five minutes, perform at least 20 transient
+load transitions, and monitor component temperatures
+at five-minute intervals over 30 minutes.
+
+### Next Steps
+
+- Review component datasheets.
+- Confirm PCB footprint compatibility.
+- Verify voltage regulator current and thermal ratings.
+- Finalize the PCB component list.
+- Continue reviewing the schematic and PCB layout.
+- Prepare for hardware and firmware integration.
+
