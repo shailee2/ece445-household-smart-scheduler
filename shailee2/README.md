@@ -1224,3 +1224,208 @@ at five-minute intervals over 30 minutes.
 - Continue reviewing the schematic and PCB layout.
 - Prepare for hardware and firmware integration.
 
+
+---
+
+## October 8, 2026 - PCB Component Compatibility and BOM Review
+
+### Objective
+
+Review the PCB footprints and bill of materials to
+make sure the components we purchase are compatible
+with our PCB.
+
+### Work Completed
+
+I spent time reviewing the PCB schematic, component
+footprints, datasheets, and available parts.
+
+One issue I encountered was that some of the components
+we originally considered had the correct functionality
+but did not have the correct physical package.
+
+Even if two components perform the same function,
+they cannot necessarily be used interchangeably on
+the PCB.
+
+I reviewed the following information for each component:
+
+- Manufacturer part number.
+- Operating voltage.
+- Package dimensions.
+- Number of pins.
+- Pin spacing.
+- Pin assignments.
+- PCB footprint.
+- Availability from suppliers.
+
+### Logic Level Buffer Compatibility
+
+The PCB uses two 74AHCT244 logic level buffers,
+designated U4 and U5.
+
+These buffers are responsible for interfacing the
+3.3V ESP32 signals with the 5V RGB matrix signals.
+
+The PCB footprint for these components is:
+
+`SOIC-20W_7.5x12.8mm_P1.27mm`
+
+One of the components I initially considered was
+the SN74HCT244QPWRG4Q1. However, this component uses
+a TSSOP-20 package, which does not match our PCB.
+
+| Parameter | Required Footprint | Incorrect Component |
+|---|---|---|
+| Package | SOIC-20W | TSSOP-20 |
+| Pin count | 20 | 20 |
+| Pin pitch | 1.27mm | 0.65mm |
+| Compatibility | Compatible | Incompatible |
+
+The difference in pin pitch is:
+
+$$
+\Delta p = 1.27 - 0.65 = 0.62\ \mathrm{mm}
+$$
+
+*Equation (23): Difference in component pin pitch*
+
+Although both components have 20 pins, the difference
+in spacing prevents the TSSOP component from being
+properly soldered onto the SOIC footprint.
+
+I identified the Nexperia 74AHCT244D,118 as a
+replacement candidate with the appropriate package.
+
+### Voltage Regulator Compatibility
+
+Another issue I encountered was determining which
+voltage regulator would fit our PCB.
+
+The design document originally referenced an AP2112K
+3.3V regulator. However, the PCB layout specifies
+an LM3940-3.3 regulator with a TO-220 footprint.
+
+I also considered the LD1117S33CTR, but this component
+uses a SOT-223 package and is not a direct replacement
+for the TO-220 footprint.
+
+| Regulator | Output Voltage | Package |
+|---|---|---|
+| AP2112K-3.3 | 3.3V | SOT-23-5 |
+| LD1117S33CTR | 3.3V | SOT-223 |
+| LM3940IT-3.3 | 3.3V | TO-220-3 |
+
+The regulator footprint on our PCB is:
+
+`Package_TO_SOT_THT:TO-220-3_Vertical`
+
+The intended LM3940 pin assignments are:
+
+| Pin | Function |
+|---|---|
+| 1 | 5V input |
+| 2 | Ground |
+| 3 | 3.3V output |
+
+The schematic symbol references an L7805, while the
+component value specifies LM3940-3.3.
+
+This is something we need to account for when reviewing
+the schematic and purchasing the regulator.
+
+I identified the LM3940IT-3.3/NOPB as a candidate
+that matches the required package and output voltage.
+
+### Regulator Capacitor Requirements
+
+The PCB includes a 33uF output capacitor at C13.
+
+The output capacitor is important for maintaining
+the stability of the voltage regulator.
+
+In addition to capacitance, I need to verify the
+equivalent series resistance (ESR) requirements
+specified in the regulator datasheet.
+
+A capacitor with the correct capacitance may still
+be unsuitable if its ESR is outside the regulator's
+required operating range.
+
+### USB Protection
+
+The PCB includes a TVS protection component at U2.
+
+The selected component is the Wurth Elektronik
+82400102, which uses a SOT-23-6 package.
+
+This component provides electrostatic discharge
+protection for the USB interface.
+
+The USB interface includes the following signals:
+
+- USB D+
+- USB D-
+- USB VBUS
+- Ground
+
+This protection is important because the USB port
+will be repeatedly connected and disconnected
+during firmware development.
+
+### Updated Component List
+
+| Reference | Component | Package | Quantity |
+|---|---|---|---:|
+| U2 | Wurth 82400102 | SOT-23-6 | 1 |
+| U4, U5 | 74AHCT244D,118 | SOIC-20W | 2 |
+| U6 | LM3940IT-3.3 | TO-220-3 | 1 |
+| U7 | MAX98357AETE+T | TQFN-16 | 1 |
+| C13 | 33uF capacitor | Radial | 1 |
+| R1, R2 | 5.1k ohm resistor | 0805 | 2 |
+| R8, R9 | 10k ohm resistor | 0805 | 2 |
+| R12-R17 | 470 ohm resistor | 0805 | 6 |
+
+The MCP23017 I/O expander also needs to match the
+SOIC-28W footprint specified on the PCB.
+
+### Component Verification
+
+| Component | Compatibility Review |
+|---|---|
+| TSSOP-20 logic buffer | Incorrect footprint |
+| SOIC-20W logic buffer | Matches required footprint |
+| AP2112K regulator | Incorrect footprint |
+| LD1117S33CTR regulator | Incorrect footprint |
+| LM3940IT-3.3 regulator | Matches required footprint |
+| MAX98357AETE+T | Matches TQFN-16 footprint |
+| USB protection component | Matches SOT-23-6 footprint |
+
+Matching the footprint is only one part of verifying
+component compatibility. We also need to make sure
+the electrical characteristics and pin assignments
+match the circuit.
+
+### Lessons Learned
+
+This process helped me understand the importance of
+checking the exact manufacturer part number rather
+than only searching for the component name.
+
+Components with similar names and electrical
+functions can have different packages, pin
+assignments, and supporting circuit requirements.
+
+Checking these details before purchasing components
+will help prevent assembly issues and reduce the
+need to reorder parts.
+
+### Next Steps
+
+- Finalize the component purchase list.
+- Verify the regulator capacitor and ESR requirements.
+- Review the MAX98357A amplifier circuit.
+- Confirm all component pin assignments.
+- Review USB-C programming connections.
+- Continue preparing for PCB testing.
+
