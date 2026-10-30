@@ -1429,3 +1429,257 @@ need to reorder parts.
 - Review USB-C programming connections.
 - Continue preparing for PCB testing.
 
+
+---
+
+## October 29, 2026 - ESP32 Firmware and RGB Display Development
+
+### Objective
+
+Develop the initial firmware for controlling the RGB
+LED matrices and displaying scheduling information
+for multiple users.
+
+### ESP32 Development Environment
+
+I am using the Arduino IDE to develop firmware for
+the ESP32-S3.
+
+The development environment requires:
+
+- ESP32 board support package.
+- ESP32-S3 Dev Module board configuration.
+- ESP32-HUB75-MatrixPanel-I2S-DMA library.
+- USB connection for programming.
+- Serial Monitor for debugging.
+
+The Serial Monitor will be useful for checking
+initialization messages, scheduling information,
+state transitions, and potential errors.
+
+### RGB Matrix Configuration
+
+I worked on configuring the display library to support
+two cascaded 64x64 RGB LED matrices.
+
+The display configuration needs to account for:
+
+| Parameter | Value |
+|---|---|
+| Individual panel width | 64 pixels |
+| Individual panel height | 64 pixels |
+| Number of panels | 2 |
+| Combined width | 128 pixels |
+| Combined height | 64 pixels |
+| Interface | HUB75 |
+| Controller | ESP32-S3 |
+
+The goal is to treat both panels as one continuous
+display instead of controlling each panel separately.
+
+The display library handles the continuous refreshing
+of the panels using DMA.
+
+### GPIO Configuration
+
+The firmware needs to assign GPIO pins to the
+following HUB75 signals:
+
+- R1, G1, B1
+- R2, G2, B2
+- A, B, C, D, E
+- CLK
+- LAT
+- OE
+
+The total number of required display control signals is:
+
+$$
+N_{\mathrm{GPIO}} = 6 + 5 + 3 = 14
+$$
+
+*Equation (24): Number of HUB75 control signals*
+
+The GPIO assignments in the firmware must match the
+physical connections on the PCB.
+
+Incorrect GPIO assignments could result in incorrect
+colors, distorted images, flickering, or no display
+output.
+
+### Display Layout Development
+
+I started developing the display layout to organize
+each user's scheduling information into a separate
+region.
+
+Each user region needs to contain:
+
+- User initial or identifier.
+- Bus departure countdown.
+- Driving departure countdown.
+- Walking departure countdown.
+- Visual departure warnings.
+
+Since the combined display resolution is only
+128x64 pixels, I need to carefully consider the
+font size and positioning of the text.
+
+The display code should calculate the starting
+horizontal position of each user region based on
+the user's index.
+
+$$
+x_i = iW_{\mathrm{user}}
+$$
+
+*Equation (25): Horizontal starting position of user region i*
+
+For example, using 21-pixel-wide user regions:
+
+| User Index | Starting X Coordinate |
+|---:|---:|
+| 0 | 0 |
+| 1 | 21 |
+| 2 | 42 |
+| 3 | 63 |
+| 4 | 84 |
+| 5 | 105 |
+
+These coordinates are an initial layout calculation.
+The final positions may need to be adjusted after
+testing the physical display.
+
+### Firmware Organization
+
+I want to separate the display functionality into
+individual functions so that the code is easier to
+debug and modify.
+
+The main display functions will handle:
+
+| Functionality | Description |
+|---|---|
+| Initialization | Configure and initialize the matrices |
+| User rendering | Draw information for an individual user |
+| Countdown rendering | Display remaining departure times |
+| Color selection | Determine colors based on scheduling state |
+| Display update | Refresh the information for all active users |
+
+Separating these functions will also make it easier
+to test individual parts of the display code without
+requiring the entire scheduling system to be working.
+
+### Scheduling State Machine
+
+The display needs to respond to the scheduling state
+of each user independently.
+
+The main scheduling states are:
+
+| State | Condition | Display Behavior |
+|---|---|---|
+| NORMAL | Departure is outside warning window | Assigned user color |
+| APPROACHING | Departure is within warning window | Yellow |
+| LEAVE_NOW | Departure timestamp is reached | Red |
+| LATE | Departure timestamp has passed | Late departure warning |
+
+The remaining time is calculated using Equation (2).
+
+The NORMAL state occurs when:
+
+$$
+t_{\mathrm{remaining}} > t_{\mathrm{warning}}
+$$
+
+*Equation (26): Normal state condition*
+
+The APPROACHING state occurs when:
+
+$$
+0 < t_{\mathrm{remaining}} \leq t_{\mathrm{warning}}
+$$
+
+*Equation (27): Approaching state condition*
+
+The departure alert becomes eligible when:
+
+$$
+t_{\mathrm{remaining}} \leq 0
+$$
+
+*Equation (28): Departure alert condition*
+
+The firmware will need to distinguish the initial
+LEAVE_NOW transition from the subsequent LATE state
+to prevent repeatedly triggering the same alert.
+
+### RGB Color Representation
+
+The display library supports RGB565 color values.
+
+RGB565 represents each color using 16 bits:
+
+- 5 bits for red.
+- 6 bits for green.
+- 5 bits for blue.
+
+The total number of possible color values is:
+
+$$
+N_{\mathrm{colors}} = 2^{16} = 65536
+$$
+
+*Equation (29): Number of RGB565 color values*
+
+I plan to use the library's color565() function to
+convert RGB values into the appropriate display format.
+
+| Color | Red | Green | Blue |
+|---|---:|---:|---:|
+| Red | 255 | 0 | 0 |
+| Yellow | 255 | 255 | 0 |
+| Green | 0 | 255 | 0 |
+| Blue | 0 | 0 | 255 |
+| White | 255 | 255 | 255 |
+| Black | 0 | 0 | 0 |
+
+### Initial Display Verification Plan
+
+Before testing the complete scheduling interface,
+I want to verify the basic display functionality.
+
+| Test | Expected Result |
+|---|---|
+| Matrix initialization | Both panels initialize successfully |
+| Solid red pattern | All selected pixels appear red |
+| Solid green pattern | All selected pixels appear green |
+| Solid blue pattern | All selected pixels appear blue |
+| Text rendering | Characters appear correctly |
+| Two-panel rendering | Information appears across both panels |
+| Multiple users | Each user has an independent region |
+| State transitions | Correct warning colors appear |
+| Continuous operation | No noticeable flickering or resets |
+
+These tests will help distinguish hardware connection
+issues from problems in the scheduling and display code.
+
+### Current Progress
+
+The initial display firmware is being developed, but
+the physical RGB matrices still need to be tested.
+
+I need to verify the power connections and GPIO
+assignments before determining whether the display
+code works correctly on the hardware.
+
+### Next Steps
+
+- Complete the initial display functions.
+- Confirm the ESP32 GPIO assignments against the PCB.
+- Test firmware uploads through USB.
+- Verify power delivery to both RGB matrices.
+- Run basic solid-color and text display programs.
+- Debug the display layout on the physical panels.
+- Integrate the scheduling state machine with the display.
+
