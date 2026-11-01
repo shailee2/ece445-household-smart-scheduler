@@ -1683,3 +1683,188 @@ code works correctly on the hardware.
 - Debug the display layout on the physical panels.
 - Integrate the scheduling state machine with the display.
 
+
+---
+
+## November 1, 2026 - PCB Power-On Testing and ESP32 Verification
+
+### Objective
+
+Verify that the assembled PCB receives power correctly
+and confirm that the ESP32-S3 can be programmed and
+operated on our custom board.
+
+### PCB Inspection
+
+After soldering the components onto the PCB, I inspected
+the board for potential assembly issues.
+
+Some of the main things I checked include:
+
+- Component orientation.
+- Component placement.
+- Solder joints.
+- Potential solder bridges.
+- Power and ground connections.
+- USB-C connections.
+- Microcontroller connections.
+
+![Assembled PCB](visuals/figure03_assembled_pcb.png)
+
+*Figure 3: Assembled custom PCB containing the ESP32-S3 and supporting circuitry.*
+
+### Initial Power-On Testing
+
+We connected power to the PCB and confirmed that the
+ESP32 was functioning.
+
+This was an important step because it demonstrated
+that the assembled PCB could support the operation
+of the microcontroller.
+
+We used a digital multimeter to verify the voltage
+at the relevant power connections.
+
+The acceptable voltage ranges were calculated in
+Equations (7) and (8).
+
+### Power Verification Results
+
+| Test | Acceptance Criteria | Status |
+|---|---|---|
+| 5V supply | 4.75V to 5.25V | Confirmed |
+| 3.3V supply | 3.201V to 3.399V | Confirmed |
+| PCB power-on | Board receives power | Passed |
+| ESP32 operation | Microcontroller functions | Passed |
+| RGB matrix power | Panels receive appropriate power | In progress |
+| Audio subsystem power | Amplifier receives appropriate power | Pending |
+
+The initial voltage checks confirmed that the PCB
+could be powered and the ESP32 could operate.
+
+The individual multimeter readings are unavailable,
+but the initial rail verification status is documented
+in my individual progress report.
+
+Additional power testing is still required when
+both RGB matrices and the speaker are operating
+simultaneously.
+
+### Voltage Error Calculations
+
+The percentage deviation from the nominal voltage
+can be calculated using:
+
+$$
+e_V = \frac{|V_{\mathrm{measured}} - V_{\mathrm{nominal}}|}{V_{\mathrm{nominal}}} \times 100\%
+$$
+
+*Equation (30): Percentage voltage deviation*
+
+The maximum allowable deviation for the 5V rail is 5%.
+
+The maximum allowable deviation for the 3.3V rail is 3%.
+
+These limits will also be used during the remaining
+power subsystem verification tests.
+
+### ESP32 Programming
+
+I configured the Arduino IDE to communicate with
+the ESP32-S3 on our PCB.
+
+The board configuration is:
+
+| Setting | Configuration |
+|---|---|
+| Development environment | Arduino IDE |
+| Board | ESP32-S3 Dev Module |
+| Programming interface | USB |
+| Debugging interface | Serial Monitor |
+
+I successfully uploaded firmware to the ESP32 and
+confirmed that the microcontroller was functioning.
+
+This verifies that the PCB can support firmware
+development and debugging.
+
+### ESP32 Verification Results
+
+| Test | Expected Result | Status |
+|---|---|---|
+| USB communication | ESP32 recognized by computer | Passed |
+| Firmware upload | Program uploads successfully | Passed |
+| Firmware execution | ESP32 executes uploaded program | Passed |
+| Serial communication | Debugging information accessible | Confirmed |
+| Display initialization | RGB matrices produce output | Pending |
+| Audio playback | Speaker produces music | Pending |
+
+### RGB Matrix Integration
+
+Although the ESP32 is functioning, the RGB matrices
+are not displaying the intended output yet.
+
+I need to determine whether the issue is related to:
+
+- Power delivery to the matrices.
+- HUB75 ribbon cable connections.
+- GPIO assignments.
+- Logic level buffers.
+- Display library configuration.
+- Panel initialization.
+
+I want to start with a simple display program rather
+than immediately running the complete scheduling code.
+
+Testing a solid color or basic text will help isolate
+the problem and determine whether the issue is related
+to hardware or software.
+
+### Audio Subsystem Progress
+
+The speaker is also not producing the intended audio
+output yet.
+
+Our audio subsystem uses a MAX98357A I2S amplifier
+and an Adafruit 3968 speaker.
+
+Amanda is responsible for integrating the audio and
+notification functionality into the firmware, while
+I am helping with troubleshooting and integration.
+
+We need to get basic audio playback working before
+testing the synchronization between the display and
+speaker.
+
+### Current Subsystem Status
+
+| Subsystem | Status |
+|---|---|
+| PCB assembly | Completed |
+| Initial PCB power verification | Completed |
+| ESP32 programming | Functional |
+| RGB display firmware | Initial implementation completed |
+| Physical RGB display output | Troubleshooting required |
+| Speaker playback | Troubleshooting required |
+| Complete system integration | Pending |
+
+### Lessons Learned
+
+Testing the PCB and microcontroller independently
+before connecting all of the external components
+makes it easier to isolate problems.
+
+Since the ESP32 can be programmed successfully,
+I can focus more specifically on the connections,
+power requirements, and configuration of the
+external peripherals.
+
+### Next Steps
+
+- Verify power delivery directly at the RGB matrices.
+- Check the HUB75 ribbon cable orientation.
+- Confirm GPIO assignments against the PCB schematic.
+- Test the matrices using a basic solid-color program.
+- Assist with troubleshooting the I2S audio subsystem.
+- Continue developing and testing the scheduling firmware.
+
