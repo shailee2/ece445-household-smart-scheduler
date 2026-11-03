@@ -1868,3 +1868,211 @@ external peripherals.
 - Assist with troubleshooting the I2S audio subsystem.
 - Continue developing and testing the scheduling firmware.
 
+
+---
+
+## November 2, 2026 - Individual Progress Report and Verification Planning
+
+### Objective
+
+Document my individual contributions to the project,
+evaluate the current progress of each subsystem, and
+identify the remaining implementation and verification
+tasks.
+
+### Individual Contributions
+
+My main responsibilities throughout the project have
+included:
+
+- PCB component selection and purchasing.
+- Reviewing component footprints and pin assignments.
+- PCB soldering and assembly.
+- Initial PCB power verification.
+- ESP32-S3 configuration and programming.
+- RGB matrix library configuration.
+- Multi-user display layout development.
+- Countdown rendering.
+- Scheduling state machine implementation.
+- Supporting audio troubleshooting and system integration.
+
+The PCB and ESP32 are functioning, but the RGB matrices
+and speaker still require troubleshooting.
+
+### Team Responsibilities
+
+| Team Member | Main Responsibilities |
+|---|---|
+| Shailee | PCB assembly, component selection, ESP32 configuration, RGB display firmware |
+| Amanda | Audio alerts, text notifications, scheduling firmware integration |
+| Maddy | Physical audio circuitry, 3D-printed hooks, frame brackets |
+
+All three of us will work together on final assembly
+and system-level verification.
+
+### RGB Display Verification
+
+Once the RGB matrices are functioning, I need to
+verify that the display code produces the expected
+output.
+
+The first step will be testing basic colors and text.
+After confirming basic functionality, I will test
+the complete multi-user scheduling interface.
+
+| Test | Verification Procedure | Expected Result |
+|---|---|---|
+| Initialization | Run basic display program | Both matrices produce output |
+| Text rendering | Display known characters | Correct readable text |
+| Color rendering | Display red, green, and blue | Correct colors |
+| Panel cascading | Draw across both matrices | Continuous 128x64 display |
+| User separation | Load three different users | Independent display regions |
+| Countdown rendering | Load known countdown values | Correct values displayed |
+| State transitions | Force different scheduling states | Correct warning colors |
+| Continuous operation | Run display continuously | No noticeable flickering or resets |
+
+### Countdown Update Verification
+
+One of our requirements is that the displayed
+countdowns update at least once every 60 seconds.
+
+The time between consecutive display updates can
+be calculated using:
+
+$$
+\Delta t = t_{i+1} - t_i
+$$
+
+*Equation (31): Time between consecutive display updates*
+
+The requirement is satisfied when:
+
+$$
+\Delta t \leq 60\ \mathrm{s}
+$$
+
+*Equation (32): Maximum allowable countdown update interval*
+
+I plan to observe several consecutive countdown
+changes and compare the update intervals against
+this requirement.
+
+### Departure Calculation Verification
+
+To test the scheduling logic, I can use known event
+times, travel times, and preparation buffers.
+
+The calculated departure times can then be compared
+against manually calculated reference values.
+
+The departure calculation error is:
+
+$$
+e_T = |T_{\mathrm{calculated}} - T_{\mathrm{reference}}|
+$$
+
+*Equation (33): Departure calculation error*
+
+The acceptable calculation error is:
+
+$$
+e_T \leq 60\ \mathrm{s}
+$$
+
+*Equation (34): Maximum allowable departure calculation error*
+
+The following values can be used as controlled
+test inputs.
+
+| User | Event Time | Travel Time | Buffer | Expected Departure |
+|---|---|---|---|---|
+| A | 2:00 PM | 20 min | 5 min | 1:35 PM |
+| B | 3:30 PM | 15 min | 5 min | 3:10 PM |
+| C | 5:00 PM | 30 min | 10 min | 4:20 PM |
+
+These reference values will allow us to test whether
+the firmware correctly maintains separate scheduling
+information for multiple users.
+
+### Audio Verification Planning
+
+The audio subsystem needs to produce a noticeable
+music alert when the controller enters LEAVE_NOW.
+
+The speaker output must be between 65 dBA and
+85 dBA when measured at a distance of 1 meter.
+
+The acceptable sound level range is:
+
+$$
+65 \leq L_A \leq 85\ \mathrm{dBA}
+$$
+
+*Equation (35): Acceptable speaker sound level*
+
+We also need to verify that the visual and audio
+alerts begin within 100ms of the state transition
+and within 100ms of each other.
+
+These tests will be performed after basic speaker
+playback is functioning.
+
+### Remaining Integration Tasks
+
+| Task | Current Status |
+|---|---|
+| PCB assembly | Completed |
+| Initial power verification | Completed |
+| ESP32 programming | Functional |
+| RGB display firmware | Initial implementation completed |
+| RGB matrix hardware | Troubleshooting required |
+| Audio playback | Troubleshooting required |
+| Key detection integration | Verification pending |
+| Phone notification integration | Verification pending |
+| Physical enclosure | In progress |
+| Complete system verification | Pending |
+
+### Ethical and Safety Considerations
+
+While developing the scheduler, we need to consider
+electrical safety, reliability, privacy, and
+accessibility.
+
+Electrical safety is especially relevant to my
+responsibilities because incorrect voltage levels
+or wiring could damage the PCB and connected
+components.
+
+We need to verify that the 5V and 3.3V power rails
+remain within their specified ranges during
+operation.
+
+Reliability is also important because users may
+depend on the displayed countdowns to determine
+when they need to leave for an event.
+
+Incorrect or outdated scheduling information could
+cause users to miss appointments or arrive late.
+
+Since our system accesses personal calendar
+information, we should only retrieve the information
+necessary for calculating departure times.
+
+API keys, Wi-Fi credentials, and personal calendar
+URLs should not be exposed in publicly accessible
+source code.
+
+The speaker should also operate within the specified
+sound level range to avoid unnecessarily loud or
+disruptive alerts.
+
+### Next Steps
+
+- Troubleshoot the RGB matrix power connections.
+- Verify the HUB75 cable orientation and GPIO mapping.
+- Test basic display output.
+- Verify the multi-user display layout.
+- Assist Amanda with audio troubleshooting.
+- Integrate the key detection and notification systems.
+- Perform quantitative system-level verification.
+
