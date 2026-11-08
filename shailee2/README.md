@@ -2076,3 +2076,253 @@ disruptive alerts.
 - Integrate the key detection and notification systems.
 - Perform quantitative system-level verification.
 
+
+---
+
+## November 8, 2026 - Google Calendar Integration and Firmware Debugging
+
+### Objective
+
+Test the scheduling firmware with multiple users,
+integrate Google Calendar information, and troubleshoot
+issues with retrieving departure timestamps.
+
+### Scheduling Firmware Development
+
+I worked on testing the scheduling logic independently
+of the physical RGB matrices.
+
+The firmware needs to maintain three separate departure
+countdowns for each user:
+
+- Walking
+- Driving
+- Bus
+
+Each transportation method needs its own departure
+timestamp and scheduling state.
+
+With three users, the firmware maintains nine independent
+countdowns.
+
+### Simulated Scheduling Test
+
+I used an ESP32-C6 to test the scheduling logic before
+integrating it with the ESP32-S3 on our custom PCB.
+
+The purpose of this test was to verify the software
+independently of the display hardware.
+
+The scheduling states were represented using the
+following numerical values:
+
+| State | Value |
+|---|---:|
+| NORMAL | 1 |
+| APPROACHING | 2 |
+| LEAVE_NOW | 3 |
+| LATE | 4 |
+
+I monitored the countdown values and state transitions
+using the Serial Monitor.
+
+The simulated test showed that all nine countdowns
+could operate independently.
+
+I also observed a countdown reaching -60 seconds
+and confirmed that the corresponding transition
+was detected once.
+
+This is important because we do not want the same
+departure alert to repeatedly trigger every time
+the main loop executes.
+
+### Simulated Test Results
+
+| Test | Expected Result | Observed Result |
+|---|---|---|
+| Three-user scheduling | Three independent users | Passed |
+| Transportation countdowns | Nine independent countdowns | Passed |
+| Scheduling states | Correct state progression | Passed |
+| Negative countdown | Continue tracking late departure | Observed |
+| Repeated state transition | Detect transition once | Passed |
+
+These tests verify the simulated scheduling logic.
+They do not verify the timing or visual output of
+the physical RGB matrices.
+
+### Google Calendar Integration
+
+The next step was connecting the scheduling firmware
+to actual calendar information.
+
+The system uses an HTTP request to retrieve scheduling
+information from a Google Apps Script endpoint.
+
+The response needs to contain information about the
+user's upcoming event and calculated departure times.
+
+The ESP32 needs to parse this response and store
+the departure timestamps locally.
+
+Storing these timestamps locally allows the countdowns
+to continue without requiring a new HTTP request
+every second.
+
+### Initial HTTP Request Results
+
+During integration, I observed different HTTP responses
+for the three users.
+
+| User | HTTP Status | Event Found |
+|---|---:|---|
+| A | 200 | False |
+| B | 403 | Not available |
+| C | 200 | False |
+
+An HTTP 200 response indicates that the request was
+successfully processed, but it does not necessarily
+mean that valid calendar information was returned.
+
+An HTTP 403 response indicates that access to the
+requested resource was forbidden.
+
+For User B, I need to review the calendar permissions
+and Apps Script deployment settings.
+
+For Users A and C, I need to determine whether there
+are upcoming events that meet the script's search
+criteria.
+
+### JSON Parsing Issue
+
+Another issue I encountered was that the ESP32
+continued displaying the NO_EVENT state even when
+scheduling information was returned.
+
+The Google Apps Script response for User A contained
+a field named:
+
+`leaveEpoch`
+
+However, the ESP32 firmware expected three separate
+departure timestamp fields:
+
+- walkingLeaveEpoch
+- drivingLeaveEpoch
+- busLeaveEpoch
+
+Because the expected fields were missing, the firmware
+could not retrieve the individual departure timestamps.
+
+This prevented the countdowns from being initialized
+correctly.
+
+### Debugging the JSON Interface
+
+The Apps Script response and ESP32 firmware need
+to use consistent field names.
+
+The intended response structure should contain
+separate departure timestamps for each transportation
+method.
+
+Example response structure:
+
+```json
+{
+  "eventFound": true,
+  "walkingLeaveEpoch": 1794166500,
+  "drivingLeaveEpoch": 1794167400,
+  "busLeaveEpoch": 1794166800
+}
+```
+
+These timestamps are example values used to illustrate
+the required JSON structure.
+
+The firmware should check whether each field exists
+before attempting to calculate a countdown.
+
+If a field is missing or invalid, the firmware should
+handle that transportation method appropriately
+instead of using an incorrect departure timestamp.
+
+### Epoch Timestamp Calculations
+
+Using epoch timestamps makes it easier to calculate
+the remaining time until departure.
+
+The remaining time in seconds is:
+
+$$
+t_{\mathrm{remaining}} = t_{\mathrm{leaveEpoch}} - t_{\mathrm{currentEpoch}}
+$$
+
+*Equation (36): Remaining time using epoch timestamps*
+
+The remaining time can be converted to minutes using:
+
+$$
+t_{\mathrm{minutes}} = \frac{t_{\mathrm{remaining}}}{60}
+$$
+
+*Equation (37): Conversion from seconds to minutes*
+
+For example, if the departure timestamp is 900 seconds
+ahead of the current timestamp:
+
+$$
+t_{\mathrm{minutes}} = \frac{900}{60} = 15
+$$
+
+The display should indicate that the user has
+approximately 15 minutes remaining before departure.
+
+A negative remaining time indicates that the
+departure timestamp has already passed.
+
+### Error Handling
+
+The firmware needs to distinguish between several
+different situations.
+
+| Condition | Intended Behavior |
+|---|---|
+| Valid event and timestamps | Initialize countdowns |
+| No upcoming event | Display NO_EVENT |
+| Missing departure timestamp | Mark affected countdown unavailable |
+| HTTP 403 | Report access or permission error |
+| Failed network request | Report connection error |
+| Negative remaining time | Process departure or late state |
+
+Adding error handling will make it easier to identify
+whether a problem originates from the calendar,
+network connection, JSON response, or scheduling code.
+
+### Lessons Learned
+
+A successful HTTP request does not guarantee that
+the returned data is usable.
+
+The Apps Script and ESP32 firmware need to agree on
+the structure and naming of the returned information.
+
+Testing the scheduling logic separately from the
+API integration helped narrow down the problem.
+
+Since the simulated countdowns were functioning,
+I could focus on debugging the calendar response
+and JSON parsing instead of rewriting the entire
+scheduling state machine.
+
+### Next Steps
+
+- Review Google Calendar access permissions.
+- Check the Apps Script deployment settings.
+- Standardize the JSON response field names.
+- Verify all three departure timestamps.
+- Test scheduling with actual calendar events.
+- Integrate the countdown values with the RGB display.
+- Continue troubleshooting the physical RGB matrices.
+
