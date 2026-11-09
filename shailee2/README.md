@@ -2326,3 +2326,291 @@ scheduling state machine.
 - Integrate the countdown values with the RGB display.
 - Continue troubleshooting the physical RGB matrices.
 
+
+---
+
+## November 9, 2026 - RGB Matrix Hardware Troubleshooting
+
+### Objective
+
+Determine why the RGB LED matrices are not displaying
+the intended output and verify the power connections,
+HUB75 interface, and firmware configuration.
+
+### Hardware Setup
+
+The display subsystem consists of:
+
+- Two Waveshare 64x64 RGB LED matrices.
+- ESP32-S3 on our custom PCB.
+- Logic level buffers.
+- HUB75 ribbon cables.
+- External 5V power supply.
+
+Both matrices receive power directly from the external
+power supply and receive control signals from the PCB
+through the HUB75 interface.
+
+### Initial Observations
+
+When testing the RGB matrices, I noticed that the
+panels would briefly flash when resetting the ESP32.
+
+However, the matrices were not consistently displaying
+the intended colors or patterns.
+
+I also noticed that the matrices would briefly flash
+even when their dedicated power connections were
+disconnected and only the HUB75 ribbon cables were
+connected.
+
+This suggests that some current may be reaching the
+matrices through the HUB75 signal connections.
+
+This behavior is not intended, since the matrices
+should receive their operating power through their
+dedicated 5V and ground connections.
+
+### Power Supply Verification
+
+I used a digital multimeter to measure the voltage
+directly at the power terminals of both RGB matrices.
+
+| Measurement Location | Measured Voltage | Expected Range |
+|---|---:|---|
+| Matrix 1 power terminals | Approximately 5.3V | 4.75-5.25V |
+| Matrix 2 power terminals | Approximately 5.3V | 4.75-5.25V |
+
+Both matrices are receiving power from the shared
+external power supply.
+
+The measured voltage deviation from the nominal
+5V supply is:
+
+$$
+e_V = \frac{|5.3 - 5.0|}{5.0} \times 100\% = 6\%
+$$
+
+*Equation (38): Measured matrix supply voltage deviation*
+
+Our design specifies a maximum voltage deviation
+of 5%.
+
+The measured voltage exceeds the upper limit by:
+
+$$
+V_{\mathrm{excess}} = 5.3 - 5.25 = 0.05\ \mathrm{V}
+$$
+
+*Equation (39): Voltage above the specified upper limit*
+
+Although both matrices are receiving power, the
+measured voltage is slightly outside our specified
+range.
+
+The voltage should be checked again under normal
+display operation.
+
+### HUB75 Connector Verification
+
+I reviewed the HUB75 connections on our PCB to make
+sure the firmware configuration corresponds to the
+physical connector pin assignments.
+
+| Connector Pin | Signal | Function |
+|---:|---|---|
+| 1 | R1 | Upper red data |
+| 2 | G1 | Upper green data |
+| 3 | B1 | Upper blue data |
+| 4 | GND | Ground |
+| 5 | R2 | Lower red data |
+| 6 | G2 | Lower green data |
+| 7 | B2 | Lower blue data |
+| 8 | E | Row address |
+| 9 | A | Row address |
+| 10 | B | Row address |
+| 11 | C | Row address |
+| 12 | D | Row address |
+| 13 | CLK | Clock |
+| 14 | LAT | Latch |
+| 15 | OE | Output enable |
+| 16 | GND | Ground |
+
+There are 14 control signals and two ground
+connections on each HUB75 connector.
+
+I need to make sure the ESP32 GPIO assignments
+match the corresponding signals on the PCB.
+
+The HUB75 connector pin numbers should not be
+confused with the ESP32 GPIO numbers.
+
+### Ribbon Cable Connections
+
+Another potential source of the problem is the
+orientation of the HUB75 ribbon cables.
+
+The RGB matrices have separate input and output
+connectors that allow multiple panels to be cascaded.
+
+The intended connection order is:
+
+```text
+ESP32-S3
+    |
+Logic Level Buffers
+    |
+PCB HUB75 Connector
+    |
+Matrix 1 INPUT
+    |
+Matrix 1 OUTPUT
+    |
+Matrix 2 INPUT
+```
+
+*Figure 4: Intended HUB75 signal connection path.*
+
+Both matrices also require their own connections
+to the external 5V power supply and common ground.
+
+Connecting the ribbon cable to the wrong connector
+or reversing its orientation could prevent the
+matrices from receiving the intended signals.
+
+### Solid-Color Display Testing
+
+To isolate the problem, I tested basic solid-color
+patterns instead of running the complete scheduling
+interface.
+
+The results showed that the red and green channels
+were functioning, but the blue channel was not
+displaying correctly.
+
+| Requested Color | Expected Output | Observed Output | Status |
+|---|---|---|---|
+| Red | Red | Red | Passed |
+| Green | Green | Green | Passed |
+| Blue | Blue | No sustained blue output | Failed |
+| Magenta | Red + Blue | Red | Failed |
+| Cyan | Green + Blue | Green | Failed |
+
+Both matrices exhibited the missing blue channel.
+
+However, blue was visible briefly when resetting
+the ESP32.
+
+This suggests that the blue LEDs themselves are
+capable of producing light, but the blue data
+signals may not be reaching the matrices correctly
+during normal operation.
+
+### Color Channel Analysis
+
+The RGB values for magenta are:
+
+$$
+RGB_{\mathrm{magenta}} = (255,0,255)
+$$
+
+*Equation (40): Expected magenta color*
+
+Without the blue channel, the resulting color is:
+
+$$
+RGB_{\mathrm{observed}} = (255,0,0)
+$$
+
+*Equation (41): Magenta output with missing blue channel*
+
+This corresponds to red, which matches the
+observed display behavior.
+
+Similarly, the expected RGB values for cyan are:
+
+$$
+RGB_{\mathrm{cyan}} = (0,255,255)
+$$
+
+*Equation (42): Expected cyan color*
+
+Without the blue channel, the resulting color is:
+
+$$
+RGB_{\mathrm{observed}} = (0,255,0)
+$$
+
+*Equation (43): Cyan output with missing blue channel*
+
+This corresponds to green, which also matches
+the observed behavior.
+
+The results indicate that the blue channel needs
+further investigation.
+
+### Potential Causes
+
+| Potential Cause | Reason for Investigation |
+|---|---|
+| Incorrect B1 or B2 GPIO assignment | Blue data may be sent to the wrong pins |
+| Logic level buffer issue | Blue signals may not reach the matrices |
+| Solder connection issue | Blue signal connections may be interrupted |
+| Ribbon cable issue | Individual data signals may not be connected |
+| Incorrect library configuration | Firmware may not generate the correct signals |
+| Back-powering | Current may be entering through signal connections |
+| Power instability | Supply behavior may change during display operation |
+
+These are possible causes rather than confirmed
+root causes.
+
+Since both matrices exhibit similar color issues,
+I want to investigate the shared signal path before
+assuming that both matrices are defective.
+
+### Troubleshooting Procedure
+
+My next troubleshooting steps are:
+
+1. Disconnect power before changing connections.
+2. Verify the HUB75 ribbon cable orientation.
+3. Confirm the common ground connections.
+4. Compare the GPIO configuration against the schematic.
+5. Check continuity along the B1 and B2 signal paths.
+6. Inspect the logic level buffer solder connections.
+7. Test each matrix individually.
+8. Repeat the solid-color tests.
+9. Measure the supply voltage during display operation.
+
+The matrices should not be intentionally operated
+through power received from the HUB75 signal pins.
+
+### Lessons Learned
+
+Testing individual colors helped identify a more
+specific problem than simply observing that the
+display was not functioning correctly.
+
+The red and green channels were functioning, while
+the blue channel was missing during normal operation.
+
+This allows me to focus on the blue data signals,
+GPIO configuration, and logic level buffers instead
+of troubleshooting every part of the display code
+at the same time.
+
+I also learned that measuring the correct voltage
+at the power terminals does not necessarily mean
+that all signal connections are functioning.
+
+### Next Steps
+
+- Investigate the B1 and B2 signal connections.
+- Test the matrices separately.
+- Review the ESP32 GPIO configuration.
+- Check the logic level buffer connections.
+- Investigate the unexpected reset flashes.
+- Repeat the power measurements under load.
+- Continue debugging the display before integrating
+  the complete scheduling interface.
+
