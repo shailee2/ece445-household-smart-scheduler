@@ -2614,3 +2614,310 @@ that all signal connections are functioning.
 - Continue debugging the display before integrating
   the complete scheduling interface.
 
+
+---
+
+## November 10, 2026 - Matrix Flickering and Brownout Troubleshooting
+
+### Objective
+
+Continue troubleshooting the RGB matrices by testing
+each panel independently and investigating power
+instability and ESP32 brownout errors.
+
+### Initial Observations
+
+I continued experiencing issues with the RGB matrices
+when connecting them to the PCB.
+
+The main issues include:
+
+- Flickering on the RGB matrices.
+- Inconsistent display output.
+- Matrix 2 remaining dark during some tests.
+- Unexpected flashes when resetting the ESP32.
+- Brownout errors on the ESP32.
+- Unexpected illumination without dedicated matrix power.
+
+Since multiple issues were occurring simultaneously,
+I wanted to isolate the individual components instead
+of continuing to test the complete system.
+
+### Individual Matrix Testing
+
+I tested the matrices separately to determine whether
+both panels exhibited the same behavior.
+
+| Test Configuration | Observed Behavior |
+|---|---|
+| Matrix 1 connected individually | Matrix operates |
+| Matrix 2 connected individually | Flickers or remains dark |
+| Both matrices disconnected | ESP32 operates without brownout |
+| Matrix 2 with HUB75 connected but dedicated power disconnected | Unexpected illumination observed |
+
+Matrix 1 was able to operate independently, while
+Matrix 2 continued exhibiting inconsistent behavior.
+
+This helped narrow down the issue to the second
+matrix, its connections, or the additional load
+placed on the power subsystem.
+
+However, these observations do not confirm that
+Matrix 2 is permanently damaged.
+
+### ESP32 Brownout Errors
+
+I encountered brownout errors while troubleshooting
+the display subsystem.
+
+A brownout occurs when the supply voltage drops
+below the minimum voltage required for reliable
+microcontroller operation.
+
+The ESP32 detects this condition and resets to
+prevent unstable operation.
+
+Potential causes of the brownout include:
+
+- Sudden increases in matrix current consumption.
+- Voltage drops across power supply wires.
+- Insufficient voltage regulator capacity.
+- Loose power or ground connections.
+- Short circuits or unintended current paths.
+- Voltage fluctuations during panel initialization.
+
+When I disconnected the matrices, the ESP32 stopped
+experiencing brownout errors.
+
+This suggests that connecting the display subsystem
+is contributing to the power instability.
+
+### Voltage Drop Analysis
+
+Although the power supply measured approximately
+5.3V during previous testing, this measurement does
+not necessarily represent the voltage during sudden
+changes in current consumption.
+
+The voltage reaching a component can be calculated
+using:
+
+$$
+V_{\mathrm{load}} = V_{\mathrm{supply}} - IR
+$$
+
+*Equation (44): Voltage at the load after wiring losses*
+
+For example, assuming a current of 4A and a total
+wiring resistance of 0.1 ohms:
+
+$$
+V_{\mathrm{drop}} = 4(0.1) = 0.4\ \mathrm{V}
+$$
+
+*Equation (45): Example voltage drop across power wiring*
+
+With a nominal 5V supply, the resulting load voltage
+would be:
+
+$$
+V_{\mathrm{load}} = 5.0 - 0.4 = 4.6\ \mathrm{V}
+$$
+
+*Equation (46): Example voltage at the matrix under load*
+
+This example demonstrates how a relatively small
+wiring resistance can cause a significant voltage
+drop when the matrices draw several amps of current.
+
+A voltage of 4.6V would be outside our specified
+5V supply tolerance.
+
+### Power Supply Capacity
+
+Our external power supply is the Mean Well LPV-100-5.
+
+| Parameter | Rated Value |
+|---|---|
+| Output voltage | 5V |
+| Maximum rated output current | 20A |
+| Rated output power | 100W |
+| Minimum project power requirement | 50W |
+
+The rated power capacity is:
+
+$$
+P_{\mathrm{rated}} = 5 \times 20 = 100\ \mathrm{W}
+$$
+
+*Equation (47): Rated power supply capacity*
+
+Compared to our minimum design requirement of 50W,
+the additional rated capacity is:
+
+$$
+P_{\mathrm{margin}} = 100 - 50 = 50\ \mathrm{W}
+$$
+
+*Equation (48): Rated power capacity above the design minimum*
+
+The percentage of additional rated capacity is:
+
+$$
+M = \frac{100 - 50}{50} \times 100\% = 100\%
+$$
+
+*Equation (49): Rated power capacity margin*
+
+The power supply has sufficient rated capacity
+relative to our initial design requirement.
+
+However, this does not rule out voltage drops,
+wiring issues, regulator limitations, or transient
+power instability.
+
+### Back-Powering Investigation
+
+One of the more concerning observations was that
+Matrix 2 briefly illuminated even when its dedicated
+5V and ground connections were disconnected.
+
+The HUB75 ribbon cable was still connected to
+the PCB during this observation.
+
+This suggests that current may be entering the
+matrix through its signal connections.
+
+This behavior is commonly referred to as
+back-powering.
+
+The suspected current path is illustrated below.
+
+```text
+External Power Supply
+         |
+         v
+       PCB
+         |
+         v
+  Logic Level Buffers
+         |
+         v
+   HUB75 Signal Lines
+         |
+         v
+  Unpowered RGB Matrix
+```
+
+*Figure 5: Suspected unintended current path through the HUB75 interface.*
+
+The exact current path has not been confirmed.
+
+The HUB75 interface should only provide control
+signals and a ground reference. It should not
+provide the operating power required by the
+RGB matrices.
+
+Continuing to operate the matrices in this
+configuration could potentially damage the
+components.
+
+I need to make sure that the matrices have their
+dedicated power connections before applying
+control signals.
+
+### Display Flickering
+
+Matrix 2 continued flickering or remaining dark
+during individual testing.
+
+Potential causes include:
+
+| Potential Cause | Explanation |
+|---|---|
+| Power instability | Matrix voltage may fluctuate during operation |
+| Incorrect cable orientation | Control signals may reach incorrect pins |
+| Loose connection | Signals may become intermittent |
+| Clock signal issue | Pixel data may not be transferred correctly |
+| Output enable issue | LEDs may turn on and off incorrectly |
+| Row address issue | Incorrect rows may be activated |
+| Library configuration | Refresh timing may not match the panel |
+| Matrix hardware issue | Individual panel circuitry may be damaged |
+
+Since Matrix 1 operates independently, I want to
+compare the connections and configuration used
+for each matrix.
+
+### Firmware Configuration Review
+
+I reviewed the display configuration to determine
+whether the problem could be related to the number
+of panels configured in the firmware.
+
+For individual matrix testing, the configuration
+should use:
+
+| Parameter | Individual Test | Combined Display |
+|---|---:|---:|
+| Panel width | 64 | 64 |
+| Panel height | 64 | 64 |
+| Chain length | 1 | 2 |
+| Total width | 64 | 128 |
+| Total height | 64 | 64 |
+
+Testing one matrix at a time reduces the number
+of variables involved in debugging.
+
+I also want to use simple solid-color patterns
+instead of the complete scheduling interface.
+
+This removes calendar requests, countdown logic,
+and notification functionality from the display
+test.
+
+### Troubleshooting Summary
+
+| Issue | Current Status |
+|---|---|
+| Matrix 1 individual operation | Functional |
+| Matrix 2 individual operation | Inconsistent |
+| ESP32 operation without matrices | Functional |
+| Brownout errors | Associated with display connection |
+| Back-powering | Suspected |
+| Blue channel issue | Further investigation required |
+| Stable two-panel operation | Not yet verified |
+| Root cause | Not yet confirmed |
+
+### Lessons Learned
+
+The rated capacity of the power supply alone is
+not enough to determine whether the system has
+stable power delivery.
+
+The wiring, voltage regulator, connections, and
+current changes during operation also need to
+be considered.
+
+Testing each matrix independently helped identify
+differences in their behavior.
+
+Disconnecting the display subsystem also helped
+determine that the ESP32 brownout errors were
+associated with the display connections.
+
+I need to continue isolating individual variables
+before determining the exact cause of the problem.
+
+### Next Steps
+
+- Verify Matrix 2 power and ground connections.
+- Compare the ribbon cables used for each matrix.
+- Test both matrices using the same individual
+  panel configuration.
+- Inspect the HUB75 input and output connections.
+- Measure the 5V and 3.3V rails during operation.
+- Investigate the suspected back-powering issue.
+- Review the voltage regulator and power wiring.
+- Achieve stable individual panel operation before
+  attempting two-panel integration again.
+
