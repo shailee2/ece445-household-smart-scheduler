@@ -2921,3 +2921,349 @@ before determining the exact cause of the problem.
 - Achieve stable individual panel operation before
   attempting two-panel integration again.
 
+
+---
+
+## November 23, 2026 - Dual-Matrix Rendering and Multi-User Display Debugging
+
+### Objective
+
+Continue developing the RGB display firmware, debug
+the positioning of individual user sections, and
+prepare the display for integration with the scheduling
+logic.
+
+### Dual-Matrix Configuration
+
+The final display consists of two 64x64 RGB matrices
+connected together through the HUB75 interface.
+
+The firmware needs to treat both panels as a single
+128x64 display.
+
+| Configuration | Single Panel | Two Panels |
+|---|---:|---:|
+| PANEL_WIDTH | 64 | 64 |
+| PANEL_HEIGHT | 64 | 64 |
+| PANEL_CHAIN | 1 | 2 |
+| Total width | 64 | 128 |
+| Total height | 64 | 64 |
+| Total pixels | 4096 | 8192 |
+
+During troubleshooting, I used a single panel to
+simplify testing before returning to the two-panel
+configuration.
+
+### Multi-User Display Layout
+
+I continued working on the display layout to separate
+the scheduling information for each user.
+
+The six-position display layout uses vertical dividers
+at the following horizontal coordinates:
+
+- x = 21
+- x = 42
+- x = 64
+- x = 85
+- x = 107
+
+The dividers extend from y = 0 to y = 63.
+
+Each user section contains an identifier and three
+transportation countdowns.
+
+The display layout can be represented as follows:
+
+```text
+                 128 Pixels
++------+------+------+------+------+------+
+| User | User | User | User | User | User |
+|      |      |      |      |      |      |
+| Walk | Walk | Walk | Walk | Walk | Walk |
+|      |      |      |      |      |      |
+| Car  | Car  | Car  | Car  | Car  | Car  |
+|      |      |      |      |      |      |
+| Bus  | Bus  | Bus  | Bus  | Bus  | Bus  |
++------+------+------+------+------+------+
+                 64 Pixels High
+```
+
+*Figure 6: Conceptual six-position RGB display layout.*
+
+### Display Update Function
+
+I developed the updateMatrix() function to update
+the information displayed for all users.
+
+The intended sequence is:
+
+1. Check whether the matrix has initialized.
+2. Clear the previous display contents.
+3. Loop through the configured users.
+4. Call drawUser() for each user.
+5. Draw the vertical dividers between user sections.
+
+The following code represents the general structure
+of the display update function.
+
+```cpp
+void updateMatrix(user users[]) {
+    if (matrix == nullptr) {
+        return;
+    }
+
+    matrix->clearScreen();
+
+    for (int i = 0; i < NUM_USERS; i++) {
+        drawUser(users[i], i);
+    }
+
+    uint16_t gray = matrix->color565(50, 50, 50);
+
+    matrix->drawLine(21, 0, 21, 63, gray);
+    matrix->drawLine(42, 0, 42, 63, gray);
+    matrix->drawLine(64, 0, 64, 63, gray);
+    matrix->drawLine(85, 0, 85, 63, gray);
+    matrix->drawLine(107, 0, 107, 63, gray);
+}
+```
+
+The drawUser() function handles the positioning,
+countdowns, and colors for each individual user.
+
+Separating these functions allows me to change the
+layout of one user section without modifying the
+entire display update function.
+
+### Solid-Color Rectangle Test
+
+To isolate the display rendering functionality, I
+temporarily commented out the normal user rendering
+code and introduced a solid-color rectangle test.
+
+I wanted to fill User P's entire section with red
+to determine whether the display library could
+correctly render a specific user region.
+
+The test rectangle uses the following parameters:
+
+| Parameter | Value |
+|---|---:|
+| Starting X coordinate | 86 |
+| Starting Y coordinate | 0 |
+| Width | 21 pixels |
+| Height | 64 pixels |
+| Red | 255 |
+| Green | 0 |
+| Blue | 0 |
+
+The corresponding test code is:
+
+```cpp
+matrix->fillRect(
+    86, 0, 21, 64,
+    matrix->color565(255, 0, 0)
+);
+```
+
+The total number of pixels covered by the test
+rectangle is:
+
+$$
+N_{\mathrm{rectangle}} = 21 \times 64 = 1344
+$$
+
+*Equation (50): Number of pixels in the test rectangle*
+
+The final horizontal coordinate of the rectangle is:
+
+$$
+x_{\mathrm{end}} = 86 + 21 - 1 = 106
+$$
+
+*Equation (51): Final horizontal coordinate of the test rectangle*
+
+This rectangle is within the boundaries of the
+combined 128x64 display.
+
+However, when testing with only one 64x64 matrix,
+the rectangle is outside the visible display area.
+
+The valid horizontal coordinates for a single
+matrix are:
+
+$$
+0 \leq x \leq 63
+$$
+
+*Equation (52): Valid single-panel horizontal coordinates*
+
+The valid horizontal coordinates for two cascaded
+matrices are:
+
+$$
+0 \leq x \leq 127
+$$
+
+*Equation (53): Valid dual-panel horizontal coordinates*
+
+This means that the rectangle test requires the
+second panel to be visible.
+
+For single-panel testing, I can use a full-screen
+color pattern or a rectangle within the first
+64 columns.
+
+### Display Clearing Issue
+
+While reviewing the display update code, I noticed
+that clearing the screen after drawing the user
+information would immediately erase the output.
+
+The correct order should be:
+
+```text
+Clear previous display
+          |
+          v
+Draw user information
+          |
+          v
+Draw section dividers
+          |
+          v
+Display completed frame
+```
+
+*Figure 7: Intended display rendering sequence.*
+
+The screen should be cleared before drawing the
+updated information, not after the frame has
+been completed.
+
+### Scheduling Integration
+
+I also monitored the scheduling information through
+the Serial Monitor to determine whether the controller
+was maintaining independent countdowns.
+
+The following countdown values appeared during
+firmware debugging.
+
+| User | Mode 1 | Mode 2 | Mode 3 |
+|---|---:|---:|---:|
+| A | -757 | -63 | -745 |
+| S | -214 | 139 | -600 |
+
+The countdown values are represented in seconds.
+
+Negative values indicate that the corresponding
+departure time has already passed.
+
+For User S, the positive countdown of 139 seconds
+corresponds to:
+
+$$
+t_{\mathrm{minutes}} = \frac{139}{60} \approx 2.32
+$$
+
+*Equation (54): Conversion of an observed countdown to minutes*
+
+This is approximately 2 minutes and 19 seconds
+remaining before departure.
+
+The serial output showed that different transportation
+methods could be in different scheduling states
+for the same user.
+
+### Invalid Countdown Handling
+
+I also observed the following value for users
+without valid scheduling information:
+
+`-2147483648`
+
+This value corresponds to the minimum value of
+a signed 32-bit integer.
+
+$$
+INT32_{\mathrm{min}} = -2^{31} = -2147483648
+$$
+
+*Equation (55): Minimum signed 32-bit integer value*
+
+This value should not be displayed as a normal
+departure countdown.
+
+The display code needs to check for invalid or
+unavailable scheduling information before converting
+the countdown into minutes.
+
+Otherwise, an unavailable event could appear as
+an extremely overdue departure.
+
+### Display Color Integration
+
+The display color is determined using the remaining
+departure time and scheduling state.
+
+The intended color behavior is:
+
+| Condition | Display Color |
+|---|---|
+| Normal countdown | Assigned user color |
+| Approaching departure | Yellow |
+| Departure time reached | Red |
+| Departure time passed | Red |
+
+The display must determine the appropriate color
+independently for each transportation countdown.
+
+For example, a user's driving countdown may be
+approaching while their walking countdown is
+already overdue.
+
+### Verification Status
+
+| Test | Status |
+|---|---|
+| Multi-user rendering code | Implemented |
+| Vertical divider positioning | Implemented |
+| Solid-color rectangle test | Test code implemented |
+| Independent countdown values | Observed through Serial Monitor |
+| Negative countdown handling | Observed through Serial Monitor |
+| Invalid countdown handling | Requires review |
+| Physical user section alignment | Further testing required |
+| Complete two-panel rendering | Further testing required |
+
+### Lessons Learned
+
+One issue I encountered was that the display
+coordinates depend on the number of panels configured
+in the firmware.
+
+A rectangle that is valid for the combined display
+may be outside the visible area when testing with
+only one panel.
+
+I also learned that the order of display operations
+is important. Clearing the screen after drawing
+information can prevent the intended output from
+being visible.
+
+Testing the display functions separately from the
+scheduling logic makes it easier to identify
+rendering and positioning issues.
+
+### Next Steps
+
+- Verify the two-panel chain configuration.
+- Test solid colors across both matrices.
+- Verify individual user section positioning.
+- Check text alignment and readability.
+- Handle unavailable countdown values.
+- Verify independent countdown color transitions.
+- Integrate display updates with phone notifications
+  and audio alerts.
+
