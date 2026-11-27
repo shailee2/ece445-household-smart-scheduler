@@ -3267,3 +3267,405 @@ rendering and positioning issues.
 - Integrate display updates with phone notifications
   and audio alerts.
 
+
+---
+
+## November 27, 2026 - Phone Notifications and Scheduling Integration
+
+### Objective
+
+Improve the phone notification functionality,
+prevent duplicate notifications, and investigate
+timing conflicts between calendar refreshes and
+departure alerts.
+
+### Phone Notification Integration
+
+Our system uses ntfy to send phone notifications
+to individual users.
+
+Each user subscribes to a separate notification
+topic so that they only receive alerts related
+to their own schedule.
+
+| User | Notification Topic |
+|---|---|
+| A | group14-user-a |
+| B | group14-user-b |
+| C | group14-user-c |
+
+The ESP32 sends an HTTP POST request to the
+appropriate ntfy topic when a notification
+condition is met.
+
+Using separate topics allows multiple household
+members to receive independent notifications
+from the same controller.
+
+### Notification Timing
+
+The firmware uses the following notification
+thresholds relative to the departure timestamp.
+
+| Threshold | Meaning |
+|---:|---|
+| 120 seconds | 2 minutes before departure |
+| 0 seconds | Departure time reached |
+| -300 seconds | 5 minutes after departure |
+
+The notification timing is determined using
+the remaining departure time.
+
+$$
+t_{\mathrm{remaining}} = T_{\mathrm{departure}} - T_{\mathrm{current}}
+$$
+
+*Equation (56): Remaining time used for notification scheduling*
+
+For a departure time of 2:00 PM, the expected
+notification schedule would be:
+
+| Notification | Expected Time |
+|---|---|
+| Approaching departure | 1:58 PM |
+| Departure reminder | 2:00 PM |
+| Late reminder | 2:05 PM |
+
+These are calculated reference times that can
+be used during notification testing.
+
+### Lateness Window
+
+The firmware uses a lateness window of 1200 seconds.
+
+Converting this value into minutes:
+
+$$
+t_{\mathrm{lateWindow}} = \frac{1200}{60} = 20\ \mathrm{min}
+$$
+
+*Equation (57): Maximum lateness tracking window*
+
+This prevents the system from continuing to
+process an overdue departure indefinitely.
+
+### Duplicate Notification Issue
+
+One issue I encountered was related to updating
+travel estimates throughout the day.
+
+The Google Maps travel estimates can change due
+to traffic conditions and other factors.
+
+When the calendar information is refreshed,
+the departure timestamps may also change.
+
+However, updating a departure timestamp should
+not automatically reset the notification history
+for the same event.
+
+Otherwise, a user could receive the same
+notification multiple times.
+
+For example, consider the following scenario.
+
+| Time | Action |
+|---|---|
+| 1:58 PM | Approaching departure notification sent |
+| 1:58:30 PM | Calendar and travel information refreshed |
+| 1:59 PM | Updated departure countdown displayed |
+| 2:00 PM | Departure notification becomes eligible |
+
+The calendar refresh should update the displayed
+countdown without sending another approaching
+departure notification that was already sent.
+
+### Notification State Tracking
+
+To prevent duplicate notifications, the firmware
+needs to maintain notification history independently
+of the current departure timestamp.
+
+Each transportation method can maintain separate
+notification flags.
+
+| Flag | Purpose |
+|---|---|
+| approachingSent | Track approaching notification |
+| departureSent | Track departure notification |
+| lateSent | Track late notification |
+
+These names represent the intended notification
+tracking logic.
+
+When a notification is sent successfully, its
+corresponding flag should be updated.
+
+Refreshing the travel estimate should preserve
+these flags for the same event.
+
+When a new event is retrieved, the notification
+flags can be reset for that event.
+
+The intended notification logic is:
+
+```text
+Retrieve updated event information
+                |
+                v
+       Is this a new event?
+          /            \
+        Yes             No
+         |               |
+ Reset notification   Preserve existing
+       flags          notification flags
+          \             /
+           v           v
+      Update departure timestamps
+                |
+                v
+       Evaluate notifications
+```
+
+*Figure 8: Intended notification state tracking during calendar refreshes.*
+
+### Updated Travel Time Calculations
+
+The departure timestamp depends on the event
+time, estimated travel time, and preparation
+buffer.
+
+If the event time and buffer remain unchanged,
+the change in departure time is:
+
+$$
+\Delta T_{\mathrm{departure}} = -\Delta T_{\mathrm{travel}}
+$$
+
+*Equation (58): Effect of changing travel time on departure time*
+
+For example, if the driving estimate increases
+from 15 minutes to 20 minutes:
+
+$$
+\Delta T_{\mathrm{travel}} = 20 - 15 = 5\ \mathrm{min}
+$$
+
+*Equation (59): Example increase in travel time*
+
+The departure timestamp must move earlier by:
+
+$$
+\Delta T_{\mathrm{departure}} = -5\ \mathrm{min}
+$$
+
+*Equation (60): Example departure time adjustment*
+
+The display should reflect this updated departure
+time while preserving the notification history
+for the same event.
+
+### Calendar Refresh Timing Conflict
+
+Another issue I identified was that the calendar
+refresh could occur at the same time that a user
+entered the LEAVE_NOW state.
+
+The calendar refresh requires network communication
+with an external server.
+
+If the HTTP request blocks the main firmware loop,
+the ESP32 cannot immediately process the remaining
+scheduling and display operations in that loop.
+
+This can delay:
+
+- RGB display updates.
+- LEAVE_NOW state transitions.
+- Speaker alerts.
+- Key detection processing.
+- Phone notification requests.
+
+The issue is particularly important because our
+departure alerts have timing requirements that
+are much shorter than a typical network request.
+
+### Blocking Execution Analysis
+
+The current sequential execution structure can
+be represented as follows:
+
+```text
+Main firmware loop
+        |
+        v
+Refresh calendar information
+        |
+        v
+Wait for HTTP response
+        |
+        v
+Update scheduling states
+        |
+        v
+Update RGB matrices
+        |
+        v
+Process audio and notifications
+        |
+        v
+Repeat
+```
+
+*Figure 9: Sequential execution structure with blocking network requests.*
+
+If the departure timestamp occurs while the
+controller is waiting for an HTTP response,
+the departure alert may not be processed until
+the request finishes.
+
+The alert timing error can be calculated using:
+
+$$
+e_{\mathrm{alert}} = |T_{\mathrm{actualAlert}} - T_{\mathrm{expectedAlert}}|
+$$
+
+*Equation (61): Departure alert timing error*
+
+Our design requires the local visual and audio
+alerts to begin within 100ms of the departure
+state transition.
+
+$$
+e_{\mathrm{alert}} \leq 0.1\ \mathrm{s}
+$$
+
+*Equation (62): Maximum allowable local alert timing error*
+
+For example, if a blocking network request delays
+processing by 2 seconds, the potential delay is:
+
+$$
+\frac{2}{0.1} = 20
+$$
+
+*Equation (63): Example delay relative to the allowable alert timing error*
+
+This hypothetical delay is 20 times greater than
+the allowable timing error.
+
+The actual network delay needs to be measured
+during system verification.
+
+### Proposed Firmware Architecture
+
+To address this issue, I want to separate the
+time-sensitive scheduling operations from the
+network communication.
+
+The proposed architecture includes:
+
+- A scheduling task that continuously evaluates
+  departure timestamps.
+- A display task that updates the RGB matrices.
+- A network task that retrieves calendar information.
+- A notification queue for outgoing HTTP requests.
+- Audio and key detection processing that does not
+  depend on calendar requests finishing.
+
+```text
+             ESP32-S3
+                 |
+    +------------+------------+
+    |            |            |
+ Scheduling    Display      Network
+    Task        Task          Task
+    |            |            |
+ Key States    HUB75       Calendar API
+ Audio Alerts  Matrices    ntfy Requests
+    |                         ^
+    +--- Notification Queue --+
+```
+
+*Figure 10: Proposed separation of time-sensitive operations and network communication.*
+
+This architecture should allow the display and
+scheduling logic to continue operating while
+network requests are being processed.
+
+I need to investigate how FreeRTOS tasks and queues
+can be used to implement this functionality on
+the ESP32-S3.
+
+### Additional Scheduling Requirements
+
+I also identified several improvements that need
+to be incorporated before final system integration.
+
+- Display transportation methods in the order
+  Walk, Bus, and Drive.
+- Display unavailable transportation methods as --.
+- Support configurable user initials and colors.
+- Validate user initials before saving them.
+- Suppress the transportation notification associated
+  with the latest departure time.
+- Update departure countdowns when events are
+  rescheduled.
+- Restart the shared song when another user reaches
+  their departure time.
+- Continue playing the alert until all active users
+  have removed their keys.
+
+These changes should improve the usability of
+the scheduler when multiple household members
+have overlapping departure times.
+
+### Verification Planning
+
+| Test | Acceptance Criteria |
+|---|---|
+| Independent notifications | Correct user receives notification |
+| Duplicate prevention | Previously sent notification is not repeated |
+| Calendar refresh | Display reflects updated departure timestamp |
+| Notification history | Preserved when the same event is refreshed |
+| New event | Notification history resets appropriately |
+| Local alert timing | Within 100ms of state transition |
+| Notification request timing | Within 1 second of configured trigger |
+| Concurrent operation | Calendar refresh does not block local alerts |
+| Key removal | Alert stops when all active users remove keys |
+
+These tests will be used during final integration
+to verify the updated firmware architecture.
+
+### Lessons Learned
+
+The scheduling logic and notification logic need
+to maintain separate information.
+
+Updating a travel estimate should not cause the
+system to forget that a notification was already
+sent.
+
+I also learned that blocking HTTP requests can
+interfere with time-sensitive embedded operations.
+
+Even if each subsystem works independently,
+integrating them into a single sequential loop
+can introduce timing problems.
+
+Separating network communication from local
+scheduling operations should improve the overall
+responsiveness of the system.
+
+### Next Steps
+
+- Preserve notification history during calendar
+  and travel estimate refreshes.
+- Implement notification request queuing.
+- Investigate FreeRTOS tasks on the ESP32-S3.
+- Separate network requests from local alert processing.
+- Implement the remaining multi-user scheduling changes.
+- Integrate key detection with audio playback.
+- Verify alert timing during calendar refreshes.
+- Perform complete system-level testing.
+
