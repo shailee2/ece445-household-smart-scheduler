@@ -3669,3 +3669,430 @@ responsiveness of the system.
 - Verify alert timing during calendar refreshes.
 - Perform complete system-level testing.
 
+
+---
+
+## December 3, 2026 - ESP32 Troubleshooting and Concurrent Firmware Development
+
+### Objective
+
+Resolve ESP32 programming issues, troubleshoot
+departure-triggered audio playback, and investigate
+how to prevent network requests from interfering
+with time-sensitive scheduling operations.
+
+### ESP32 Programming Issue
+
+While uploading the updated firmware to the ESP32-S3,
+I encountered issues with the USB serial connection.
+
+The Arduino IDE configuration was:
+
+| Parameter | Configuration |
+|---|---|
+| Board | ESP32-S3 Dev Module |
+| Serial port | /dev/cu.usbmodem2101 |
+| Upload tool | esptool |
+| esptool version | 5.3.1 |
+
+One of the errors encountered during development was:
+
+```text
+Could not configure port: Device not configured
+```
+
+I also encountered a Missing FQBN error despite
+having selected the ESP32-S3 board.
+
+These errors indicated potential issues with the
+development environment or serial connection rather
+than necessarily indicating an issue with the firmware.
+
+### Programming Troubleshooting
+
+The troubleshooting procedure included reviewing:
+
+- Arduino IDE board selection.
+- Selected serial port.
+- USB connection to the PCB.
+- ESP32 board package configuration.
+- Bootloader and reset behavior.
+- Serial Monitor connection.
+
+Since the ESP32 had previously been programmed
+successfully, I wanted to investigate the programming
+configuration before assuming that the PCB was damaged.
+
+### Audio Integration Issue
+
+The speaker was able to play music using a standalone
+audio test program.
+
+However, the speaker was not consistently playing
+music when a user reached their departure time.
+
+This suggested that the issue was related to the
+integration of the audio subsystem with the scheduling
+and key detection logic.
+
+The Serial Monitor showed:
+
+```text
+hook=away, audio=ready
+```
+
+The audio subsystem was ready, but the firmware
+interpreted the key hook as being empty.
+
+This prevented the departure alert from activating
+under the intended conditions.
+
+### Key Detection Logic
+
+I investigated the logic used to interpret the
+microswitch input.
+
+The original comparison interpreted the input using:
+
+```cpp
+input == 0
+```
+
+The revised comparison used:
+
+```cpp
+input != 0
+```
+
+The change was intended to correct the interpretation
+of whether a user's keys were present or absent.
+
+The intended relationship between the key status
+and departure alert is:
+
+| Departure State | Key Status | Expected Audio Behavior |
+|---|---|---|
+| NORMAL | Present | No alert |
+| APPROACHING | Present | No departure music |
+| LEAVE_NOW | Present | Start music |
+| LEAVE_NOW | Absent | No new alert |
+| Active alert | All active users remove keys | Stop music |
+
+The key detection logic must correctly identify
+the physical state of the microswitch before
+the audio subsystem can respond appropriately.
+
+### LittleFS Audio File Issue
+
+Another issue encountered during audio integration
+was related to opening the WAV file stored in LittleFS.
+
+The following error appeared:
+
+```text
+Unable to allocate FD
+```
+
+This error indicates that the filesystem was unable
+to allocate another file descriptor.
+
+Repeated attempts to open the audio file could
+prevent playback from starting if previously opened
+file resources were not properly released.
+
+I reviewed the audio playback logic to determine
+whether file handles were being opened and closed
+appropriately.
+
+Later serial output indicated that playback was
+able to start.
+
+This confirmed that the stored audio file and
+speaker hardware were capable of producing audio,
+although the complete departure-triggered behavior
+still required verification.
+
+### Calendar Refresh Timing Conflict
+
+I continued investigating the timing conflict
+between calendar refreshes and local departure
+alerts.
+
+The firmware performs several operations that
+have different timing requirements.
+
+| Operation | Configured Interval |
+|---|---:|
+| Calendar refresh | 60,000ms |
+| Countdown evaluation | 1,000ms |
+| Phone notification condition evaluation | 1,000ms |
+| Local board processing | 10ms |
+
+The calendar refresh requires an external HTTP
+request, which can take considerably longer than
+the local processing interval.
+
+When these operations execute sequentially,
+the calendar request can delay the scheduling
+state machine.
+
+### Processing Frequency Calculations
+
+The calendar refresh interval is:
+
+$$
+T_{\mathrm{calendar}} = \frac{60000}{1000} = 60\ \mathrm{s}
+$$
+
+*Equation (64): Calendar refresh interval in seconds*
+
+The countdown evaluation frequency is:
+
+$$
+f_{\mathrm{countdown}} = \frac{1000}{1000} = 1\ \mathrm{Hz}
+$$
+
+*Equation (65): Configured countdown evaluation frequency*
+
+The nominal local board processing frequency is:
+
+$$
+f_{\mathrm{local}} = \frac{1000}{10} = 100\ \mathrm{Hz}
+$$
+
+*Equation (66): Nominal local board processing frequency*
+
+These frequencies describe the configured intervals,
+not measured execution rates.
+
+Blocking operations can cause the actual execution
+frequency to be lower than the intended frequency.
+
+### LEAVE_NOW State
+
+The departure state machine uses the remaining
+departure time to determine when a user needs
+to leave.
+
+The LEAVE_NOW condition is defined as:
+
+$$
+-60 < t_{\mathrm{remaining}} \leq 0
+$$
+
+*Equation (67): LEAVE_NOW scheduling state condition*
+
+This allows the LEAVE_NOW state to remain active
+for up to approximately one minute after the
+departure timestamp.
+
+However, the alert should begin when the departure
+timestamp is first reached rather than waiting
+until the end of this interval.
+
+### FreeRTOS Investigation
+
+To address the blocking execution problem, I
+investigated using FreeRTOS on the ESP32-S3.
+
+FreeRTOS allows different operations to execute
+as separate tasks instead of requiring every
+operation to finish sequentially in the main loop.
+
+This is particularly useful for our project
+because network requests and local hardware
+operations have different timing requirements.
+
+The proposed task organization is:
+
+| Task | Responsibility |
+|---|---|
+| Main control loop | Scheduling, key detection, display updates |
+| Calendar worker | Google Calendar and Maps requests |
+| Notification worker | Outgoing ntfy HTTP requests |
+| Speaker task | Audio playback |
+| Result processing | Apply completed network request results |
+
+The main control loop should continue processing
+local operations even while the network workers
+are waiting for external responses.
+
+### Proposed Concurrent Architecture
+
+```text
+              ESP32-S3
+                  |
+    +-------------+-------------+
+    |             |             |
+ Main Control   Calendar     Notification
+    Loop         Worker         Worker
+    |             |             |
+    |         HTTP Request   HTTP POST
+    |             |             |
+    |        Result Queue    Result Queue
+    |             |             |
+    +-------------+-------------+
+    |
+    +-- RGB Matrix Updates
+    +-- Scheduling States
+    +-- Key Detection
+    +-- Speaker Task
+```
+
+*Figure 11: Proposed concurrent firmware architecture using FreeRTOS tasks and queues.*
+
+### Calendar Worker
+
+The calendar worker should perform the external
+calendar and travel information requests.
+
+Once the request is complete, the worker can
+return the updated scheduling information through
+a result queue.
+
+The main control loop can then process the
+completed result without waiting for the HTTP
+request itself.
+
+The intended sequence is:
+
+1. Request a calendar refresh.
+2. Calendar worker performs the HTTP request.
+3. Main loop continues processing local operations.
+4. Calendar worker places the completed result
+   into a queue.
+5. Main loop retrieves the result.
+6. Departure timestamps are updated.
+7. Existing notification history is preserved
+   when appropriate.
+
+### Phone Notification Queue
+
+Outgoing phone notifications can also be placed
+into a queue.
+
+Instead of directly performing an HTTP POST
+request when a notification condition is met,
+the scheduling logic creates a notification job.
+
+The notification worker retrieves the job and
+performs the network request independently.
+
+This separates the time at which the notification
+condition is detected from the time required
+to complete the HTTP request.
+
+The notification request delay can be calculated
+using:
+
+$$
+e_{\mathrm{notification}} = T_{\mathrm{request}} - T_{\mathrm{trigger}}
+$$
+
+*Equation (68): Notification request delay*
+
+The design requirement is:
+
+$$
+e_{\mathrm{notification}} \leq 1\ \mathrm{s}
+$$
+
+*Equation (69): Maximum allowable notification request delay*
+
+This requirement applies to initiating the
+notification request rather than guaranteeing
+when the notification appears on the user's phone.
+
+### Shared Data Protection
+
+Introducing multiple tasks creates another issue:
+multiple tasks may attempt to access or modify
+the same scheduling information.
+
+Examples of shared information include:
+
+- User settings.
+- Calendar URLs.
+- Departure timestamps.
+- Notification history.
+- Scheduling states.
+
+If one task updates a departure timestamp while
+another task is reading it, the firmware could
+temporarily use inconsistent information.
+
+I investigated using mutexes to protect shared
+settings and queues to transfer completed
+network results between tasks.
+
+The mutex should only be held while accessing
+or updating the shared information.
+
+It should not remain locked throughout an entire
+HTTP request because this would introduce another
+blocking dependency.
+
+### Timing Verification Planning
+
+The following tests are needed to verify the
+concurrent firmware architecture.
+
+| Test | Expected Result |
+|---|---|
+| Calendar refresh during countdown | Countdown continues updating |
+| Calendar refresh during LEAVE_NOW | Local alert activates without waiting for HTTP |
+| Multiple notification requests | Requests are processed through the queue |
+| Speaker playback during calendar refresh | Audio continues operating |
+| Key removal during network request | Key state is processed normally |
+| Updated travel estimate | Departure countdown updates correctly |
+| Repeated event refresh | Previously sent notifications are preserved |
+| Concurrent user departures | Each user is processed independently |
+
+The actual timing measurements need to be compared
+against the requirements during final verification.
+
+### Current Progress
+
+| Subsystem | Status |
+|---|---|
+| Standalone speaker playback | Functional |
+| Integrated speaker playback | Debugging and integration |
+| Key detection polarity | Revised |
+| Calendar and Maps integration | Implemented |
+| Phone notification integration | Implemented |
+| Blocking network request issue | Identified |
+| FreeRTOS architecture | Under development |
+| Final timing verification | Pending |
+
+### Lessons Learned
+
+The standalone functionality of a subsystem does
+not guarantee that it will operate correctly
+after integration.
+
+The speaker was capable of playing music, but
+incorrect key detection logic prevented the
+departure alert from activating as intended.
+
+I also learned that resource management is
+important when repeatedly opening audio files.
+
+Separating network communication from local
+hardware operations should help the system
+meet its timing requirements.
+
+However, introducing concurrent tasks also
+requires careful management of shared data
+and communication between tasks.
+
+### Next Steps
+
+- Complete the FreeRTOS task implementation.
+- Implement calendar result queues.
+- Implement phone notification job and result queues.
+- Protect shared settings using mutexes.
+- Verify audio file resource management.
+- Test key detection during active alerts.
+- Test overlapping user departure times.
+- Verify local alert timing during calendar refreshes.
+- Complete final subsystem and system-level testing.
