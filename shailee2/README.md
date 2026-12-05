@@ -2848,6 +2848,12 @@ Since Matrix 1 operates independently, I want to
 compare the connections and configuration used
 for each matrix.
 
+
+![RGB matrix troubleshooting](visuals/figure14_matrix_debugging.png)
+
+*Figure 14: Unexpected vertical lines and incomplete RGB matrix output observed during display troubleshooting before final system integration.*
+
+
 ### Firmware Configuration Review
 
 I reviewed the display configuration to determine
@@ -4422,6 +4428,12 @@ Stop music when active keys are removed
 
 *Figure 13: Final end-to-end system operation.*
 
+
+![Final Household Smart Scheduler](visuals/figure15_final_system.png)
+
+*Figure 15: Completed Household Smart Scheduler with two integrated RGB matrices, six user sections, transportation countdowns, key hooks, and LED status indicators.*
+
+
 ### Functional Verification Summary
 
 | Test | Functional Result |
@@ -4480,4 +4492,172 @@ system.
 - Document the final system limitations.
 - Complete the project reflection.
 - Finalize the engineering notebook.
+
+
+---
+
+## December 4, 2026 - Final Verification and Project Conclusion
+
+### Objective
+
+Verify the functionality of the completed Household
+Smart Scheduler, evaluate our original design
+requirements, and summarize my individual contributions.
+
+### Final System Verification
+
+All major hardware and software subsystems are
+functioning following final integration.
+
+| Subsystem | Verification | Result |
+|---|---|---|
+| Power | Multimeter voltage checks | Functional |
+| Custom PCB | Power and firmware execution | Passed |
+| RGB matrices | Color, text, and countdown rendering | Passed |
+| Key hooks | Key placement and removal | Passed |
+| Indicator LEDs | Response to hook status | Passed |
+| Speaker | Departure-triggered music playback | Passed |
+| Google Calendar | Event retrieval | Passed |
+| Google Maps | Transportation estimates | Passed |
+| Phone notifications | Successful notification delivery | Passed |
+| FreeRTOS | Concurrent network and local processing | Passed |
+
+### Quantitative Requirements
+
+| Requirement | Design Target | Final Result |
+|---|---|---|
+| Power supply capacity | At least 50W | 100W rated |
+| Supply current capacity | At least 10A | 20A rated |
+| 5V rail | 4.75-5.25V | Earlier reading approximately 5.3V; final reading unavailable |
+| 3.3V rail | 3.201-3.399V | Initial verification confirmed |
+| Display resolution | 128x64 | 128x64 |
+| Supported users | At least 3 | 6 displayed positions |
+| Countdown positions | At least 9 | 18 |
+| Countdown update interval | <=60s | Approximately 1s configured |
+| Departure calculation error | <=60s | Reported within requirement |
+| LEAVE_NOW transition error | <=100ms | Functional |
+| Key detection accuracy | >=90% | Reported within requirement |
+| Notification request delay | <=1s | Tested; functional |
+| Visual alert latency | <=100ms | Functional |
+| Audio alert latency | <=100ms | Functional |
+| Audio/visual synchronization | <=100ms | Functional |
+| Speaker sound level at 1m | 65-85 dBA | Tested and reported within range |
+
+The completed system operated successfully during
+final testing. Original individual measurement
+records are unavailable, so exact measured
+latencies, sound levels, and key detection
+accuracy cannot be reported.
+
+### Phone Notification Verification
+
+![Phone notification verification](visuals/figure16_phone_notifications.png)
+
+*Figure 16: Successful delivery of driving departure and LEAVE NOW notifications through ntfy.*
+
+The screenshot demonstrates successful notification
+delivery to User A.
+
+### Final Design Improvements
+
+The completed system supports six user positions
+instead of the original requirement of three.
+
+$$
+I_{\mathrm{users}} = \frac{6-3}{3} \times 100\% = 100\%
+$$
+
+*Equation (76): Increase in supported user positions*
+
+The final firmware also uses FreeRTOS to separate
+network requests from local scheduling operations.
+
+This resolved the observed timing conflict between
+calendar refreshes and departure alerts.
+
+### Individual Contributions
+
+My main contributions throughout the semester included:
+
+- PCB component selection, layout, and assembly.
+- Component footprint and pin assignment verification.
+- PCB power testing using a digital multimeter.
+- ESP32-S3 configuration and programming.
+- RGB matrix initialization and display development.
+- Multi-user countdown rendering and color transitions.
+- Matrix flickering and power troubleshooting.
+- Scheduling state machine development.
+- Calendar and notification integration.
+- FreeRTOS implementation.
+- Assistance with audio and key hook integration.
+- Final system testing and verification.
+
+### Engineering Reflection
+
+This project taught me how to integrate hardware
+and software into a complete embedded system.
+
+One of my biggest challenges was getting both RGB
+matrices to function correctly. Testing individual
+panels, colors, power connections, and display
+functions helped me isolate problems.
+
+Another major challenge was preventing blocking
+network requests from delaying departure alerts.
+Implementing FreeRTOS helped resolve this issue
+and improved the responsiveness of the system.
+
+I also gained experience with PCB assembly,
+component selection, datasheets, and debugging
+physical hardware.
+
+### Future Improvements
+
+- Improve internal wiring and cable management.
+- Add more accessible PCB test points.
+- Improve network error recovery.
+- Add automatic timing and verification logging.
+- Perform extended reliability testing.
+- Improve display accessibility and customization.
+
+### Conclusion
+
+Our team successfully developed a functional
+Household Smart Scheduler that combines live
+calendar information, transportation estimates,
+departure countdowns, key detection, music alerts,
+and phone notifications.
+
+The final device supports six user positions
+and integrates all major hardware and software
+subsystems.
+
+This project strengthened my understanding of
+PCB development, embedded programming, hardware
+troubleshooting, concurrent firmware, and
+system integration.
+
+---
+
+**End of Engineering Laboratory Notebook**
+
+**Project:** Household Smart Scheduler
+
+**Project Number:** 14
+
+**Course:** ECE 445 - Senior Design
+
+**Semester:** Fall 2026
+
+**Student:** Shailee Patel (shailee2)
+
+**Team Members:** Amanda Schmitt, Maddy Sullivan,
+Shailee Patel
+
+**Teaching Assistant:** Tianda Huang
+
+**University:** University of Illinois Urbana-Champaign
+
+---
+
 
