@@ -4096,3 +4096,388 @@ and communication between tasks.
 - Test overlapping user departure times.
 - Verify local alert timing during calendar refreshes.
 - Complete final subsystem and system-level testing.
+
+
+---
+
+## December 4, 2026 - FreeRTOS Implementation and Final System Integration
+
+### Objective
+
+Complete the concurrent firmware architecture,
+resolve the timing conflict between calendar
+refreshes and departure alerts, and integrate
+all hardware and software subsystems.
+
+### FreeRTOS Implementation
+
+I implemented FreeRTOS to separate network
+communication from time-sensitive scheduling
+operations.
+
+Previously, the calendar refresh could block
+the main loop while waiting for an HTTP response.
+
+This caused delays when a user reached their
+departure time during a calendar refresh.
+
+By moving calendar requests into a separate task,
+the ESP32 can continue processing scheduling
+states, key detection, and display updates while
+waiting for updated calendar information.
+
+Outgoing phone notifications are also queued
+so that the scheduling logic does not need to
+wait for each HTTP POST request to finish.
+
+### Final Firmware Architecture
+
+The final firmware architecture separates local
+hardware operations from network communication.
+
+```text
+              ESP32-S3
+                  |
+     +------------+-------------+
+     |            |             |
+ Local Control  Calendar    Notification
+     |           Task          Queue
+     |            |             |
+     |        Google APIs    HTTP POST
+     |            |             |
+     |       Updated Event     ntfy
+     |            |
+     +------------+
+     |
+     +-- RGB Matrix Updates
+     +-- Scheduling State Machine
+     +-- Key Hook Detection
+     +-- Indicator LEDs
+     +-- Audio Playback
+```
+
+*Figure 12: Final conceptual firmware architecture.*
+
+The main control logic processes the local
+hardware and scheduling operations independently
+of the external network requests.
+
+### Calendar Refresh Integration
+
+The calendar task retrieves updated event
+information and travel estimates.
+
+The updated information is then applied to
+the scheduling logic.
+
+The firmware needs to preserve notification
+history when updating travel estimates for
+the same event.
+
+This allows the displayed departure countdowns
+to remain accurate without repeatedly sending
+notifications that have already been sent.
+
+The calendar and Google Maps integrations are
+functioning as intended.
+
+### Timing Improvements
+
+Separating the calendar requests from the local
+control logic resolved the observed issue where
+calendar refreshes interfered with departure
+alerts.
+
+In the original sequential architecture,
+the processing time included both local
+operations and network communication.
+
+$$
+T_{\mathrm{sequential}} = T_{\mathrm{local}} + T_{\mathrm{network}}
+$$
+
+*Equation (70): Sequential processing time*
+
+In the concurrent architecture, the local
+processing loop no longer needs to wait for
+the complete network request.
+
+The intended local processing time becomes:
+
+$$
+T_{\mathrm{control}} \approx T_{\mathrm{local}} + T_{\mathrm{overhead}}
+$$
+
+*Equation (71): Local processing time with concurrent network operations*
+
+The additional overhead includes task scheduling
+and communication between tasks.
+
+The improvement is that local alert processing
+is no longer directly dependent on the duration
+of an external HTTP request.
+
+### Key Detection Integration
+
+The final system uses an MCP23017 GPIO expander
+to process the microswitch inputs associated
+with the individual key hooks.
+
+Each hook detects whether a user's keys are
+present or absent.
+
+The corresponding indicator LED provides
+visual feedback regarding the hook status.
+
+Mechanical switches can produce several rapid
+electrical transitions when pressed or released.
+
+To prevent these transitions from being
+interpreted as multiple key events, the firmware
+uses a debounce interval of 40ms.
+
+$$
+T_{\mathrm{debounce}} = 40\ \mathrm{ms} = 0.04\ \mathrm{s}
+$$
+
+*Equation (72): Configured microswitch debounce interval*
+
+The input must remain stable for the configured
+debounce interval before the firmware accepts
+the updated key status.
+
+### Audio and Key Hook Integration
+
+The speaker is now functioning with the
+departure alert logic.
+
+When a user reaches their departure time
+and their keys are still present, the system
+can activate the music alert.
+
+The intended behavior for overlapping departure
+alerts is summarized below.
+
+| Scenario | Expected Behavior |
+|---|---|
+| User reaches departure time with keys present | Start music |
+| Another user reaches departure time | Restart music |
+| One active user removes their keys | Continue music if another active user remains |
+| All active users remove their keys | Stop music |
+| User reaches departure time with keys absent | Do not initiate unnecessary music |
+
+The audio subsystem uses the MAX98357A I2S
+amplifier and Adafruit speaker.
+
+Integrating the key detection logic with the
+speaker allows the alert to respond to the
+physical actions of the household members.
+
+### Final RGB Display Integration
+
+Both RGB matrices are now functioning.
+
+The combined display has a resolution of
+128x64 pixels and supports six configurable
+user positions.
+
+The firmware displays:
+
+- User initials.
+- Walking departure countdown.
+- Bus departure countdown.
+- Driving departure countdown.
+- Color-coded scheduling states.
+- Indicators for unavailable transportation methods.
+
+The maximum number of transportation countdowns
+supported by the six-position layout is:
+
+$$
+N_{\mathrm{countdowns}} = 6 \times 3 = 18
+$$
+
+*Equation (73): Maximum supported transportation countdowns*
+
+Our original design requires support for at
+least three users.
+
+The final configurable layout supports up
+to twice the minimum required number of users.
+
+$$
+R_{\mathrm{capacity}} = \frac{6}{3} = 2
+$$
+
+*Equation (74): User capacity relative to the minimum design requirement*
+
+This represents the configured software
+capacity rather than a measured six-user
+stress test.
+
+### Display Update Frequency
+
+The firmware targets a display update interval
+of approximately one second.
+
+Our original requirement specifies that the
+countdowns must update at least once every
+60 seconds.
+
+The ratio between the maximum allowable
+interval and the configured update interval is:
+
+$$
+R_{\mathrm{update}} = \frac{60}{1} = 60
+$$
+
+*Equation (75): Configured display update rate relative to the minimum requirement*
+
+The configured update frequency is 60 times
+the minimum required update frequency.
+
+Actual update intervals depend on firmware
+execution and task scheduling.
+
+### User Configuration Interface
+
+The final firmware also includes a local
+configuration website.
+
+This allows user settings to be modified
+without recompiling and uploading the complete
+firmware.
+
+The configurable information includes user
+identifiers, display settings, and scheduling
+information.
+
+This makes the system more practical for
+household use because users can update their
+settings without directly modifying the
+embedded source code.
+
+### Final System Integration
+
+All major hardware and software subsystems
+are now functioning together.
+
+| Subsystem | Final Functional Status |
+|---|---|
+| Custom PCB | Functional |
+| ESP32-S3 | Functional |
+| External power supply | Functional |
+| RGB Matrix 1 | Functional |
+| RGB Matrix 2 | Functional |
+| Combined RGB display | Functional |
+| Key hook microswitches | Functional |
+| Key hook indicator LEDs | Functional |
+| I2S amplifier | Functional |
+| Speaker music playback | Functional |
+| Google Calendar integration | Functional |
+| Google Maps integration | Functional |
+| Departure countdown calculations | Functional |
+| Phone notifications | Functional |
+| FreeRTOS task separation | Functional |
+
+The system can retrieve upcoming events,
+calculate departure times, display countdowns,
+detect key presence, and provide visual,
+audio, and phone notifications.
+
+### End-to-End System Operation
+
+The final system follows the sequence below.
+
+```text
+Retrieve upcoming calendar event
+                |
+                v
+Retrieve transportation estimates
+                |
+                v
+Calculate departure timestamps
+                |
+                v
+Display individual countdowns
+                |
+                v
+Evaluate scheduling states
+                |
+                v
+Approaching departure notification
+                |
+                v
+        Reach departure time
+                |
+                v
+Activate visual and audio alerts
+                |
+                v
+Monitor key hook status
+                |
+                v
+Stop music when active keys are removed
+```
+
+*Figure 13: Final end-to-end system operation.*
+
+### Functional Verification Summary
+
+| Test | Functional Result |
+|---|---|
+| Retrieve Google Calendar events | Successful |
+| Retrieve Google Maps travel estimates | Successful |
+| Display departure countdowns | Successful |
+| Operate both RGB matrices | Successful |
+| Detect key presence and removal | Successful |
+| Operate key hook indicator LEDs | Successful |
+| Play music through the speaker | Successful |
+| Send phone notifications | Successful |
+| Continue local processing during calendar refresh | Successful |
+
+The observed calendar refresh timing conflict
+was resolved after separating network
+communication from the local control logic.
+
+These results establish functional operation
+of the integrated system.
+
+The numerical acceptance criteria and available
+verification results will be summarized
+separately.
+
+### Lessons Learned
+
+The most significant firmware integration
+issue was the interaction between blocking
+network requests and time-sensitive hardware
+operations.
+
+Although the individual subsystems were
+functional, the original sequential firmware
+architecture introduced delays during
+integration.
+
+Using FreeRTOS allowed us to separate
+operations with different timing requirements.
+
+I also learned the importance of testing
+hardware independently before integrating
+it with more complicated firmware.
+
+The individual matrix tests, power measurements,
+audio tests, and serial debugging helped
+identify problems that would have been much
+more difficult to isolate in the complete
+system.
+
+### Next Steps
+
+- Summarize the final verification results.
+- Compare subsystem performance against the
+  original design requirements.
+- Document the final system limitations.
+- Complete the project reflection.
+- Finalize the engineering notebook.
+
