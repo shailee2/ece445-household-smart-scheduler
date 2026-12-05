@@ -7,7 +7,7 @@
 **Team:** 14  
 **Team Members:** Amanda Schmitt and Maddy Sullivan  
 **TA:** Tianda Huang  
-**Semester:** Fall 2026  
+**Semester:** Fall 2026 
 
 ---
 
