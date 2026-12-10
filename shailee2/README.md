@@ -32,9 +32,7 @@ Some of the features we discussed include:
 
 ### Proposal Feedback
 
-Amanda submitted our initial proposal at 4:17 PM.
-
-Later that evening, Professor Fliflet responded with two main concerns about our project:
+Professor Fliflet responded with two main concerns about our project:
 
 - We need to use a microcontroller, such as an ESP32 or
   STM32, instead of a Raspberry Pi.
@@ -49,9 +47,9 @@ Based on this feedback, we need to make changes to our design and incorporate mo
 
 ### Work Completed
 
-I worked on modifying our proposal to make the project more hardware focused. Instead of using a Raspberry Pi, I proposed using a microcontroller with Wi-Fi capabilities and designing our own PCB.
+I worked on modifying our proposal to make the project more hardware focused. We decided to use a microcontroller with Wi-Fi capabilities and a custom PCB instead of a Raspberry Pi.
 
-I also proposed replacing the home/away buttons with individual key hooks. Each hook would have a sensor that detects whether a user's keys are present.
+We decided to replace the home/away buttons with individual key hooks. The firmware will use the sensor input from each hook to determine whether a user's keys are present.
 
 If it is time for a user to leave and their keys are still on the hook, the system will trigger an alert. Removing the keys from the hook will clear the alert.
 
@@ -73,15 +71,11 @@ $$
 t_{\mathrm{departure}} = t_{\mathrm{event}} - t_{\mathrm{travel}} - t_{\mathrm{buffer}}
 $$
 
-*Equation (1)*
-
 The remaining time before departure can be calculated using:
 
 $$
 t_{\mathrm{remaining}} = t_{\mathrm{departure}} - t_{\mathrm{current}}
 $$
-
-*Equation (2)*
 
 For example, if a user has an event at 2:00 PM, a travel time of 20 minutes, and a preparation buffer of 5 minutes, their departure time would be 1:35 PM.
 
@@ -114,21 +108,7 @@ For now, we are considering using preset travel times instead of live travel est
 
 We decided to use two 64x64 RGB LED matrices placed next to each other. This will give us more space to display multiple users and their upcoming events.
 
-The total width of the display will be:
-
-$$
-W_{\mathrm{total}} = 2(64) = 128 \text{ pixels}
-$$
-
-*Equation (3)*
-
-The total number of pixels will be:
-
-$$
-N_{\mathrm{pixels}} = 128 \times 64 = 8192
-$$
-
-*Equation (4)*
+The total width of the display will be 128 x 64, which is a total of 8192 px.
 
 Each user will have their own section on the display. We want to display their name, upcoming event, departure countdowns, and any alerts.
 
@@ -136,11 +116,7 @@ Each user will have their own section on the display. We want to display their n
 
 We want to incorporate live travel time estimates into our design so that users can determine when they need to leave based on different transportation methods.
 
-The three transportation methods we plan to support are:
-
-- Walking
-- Driving
-- Bus
+The three transportation methods we plan to support are walking, driving, and busing.
 
 Each transportation method will have its own departure countdown since the travel times will be different.
 
@@ -150,7 +126,6 @@ $$
 N_{\mathrm{countdowns}} = 3 \times 3 = 9
 $$
 
-*Equation (5)*
 
 ### High-Level Requirements
 
@@ -164,33 +139,14 @@ $$
 | Key detection accuracy | At least 90% |
 | Phone notification initiation | Within 30 seconds |
 
-These are the initial design targets that we will use when developing our verification procedures.
-
-The accuracy of the key detection subsystem can be calculated using:
-
-$$
-Accuracy = \frac{N_{\mathrm{correct}}}{N_{\mathrm{total}}} \times 100\%
-$$
-
-*Equation (6)*
-
 ---
 
 ## September 14, 2026 - PCB Assembly
 
 ### Work Completed
 
-I recall receiving the PCB and starting soldering around September 14. The exact assembly date is uncertain; later KiCad backup dates do not establish when the original layout work was performed.
-
+I recall receiving the PCB and starting soldering around September 14. 
 The PCB will serve as the main connection between the microcontroller and the other subsystems in our project.
-
-While assembling the PCB, I need to account for:
-
-- Component orientation and pin numbering.
-- Alignment between components and their footprints.
-- Solder bridges between adjacent pins.
-- Power and ground connections.
-- Connections between the PCB and external peripherals.
 
 ### PCB Verification Plan
 
@@ -207,153 +163,10 @@ The planned testing procedure is:
 6. Measure the output of the voltage regulator.
 7. Verify that the ESP32 is receiving 3.3V.
 8. Attempt to upload a basic program to the ESP32.
-
-Testing the PCB independently will make it easier to identify hardware issues before integrating the other subsystems.
-
 ---
 
-## September 26, 2026 - PCB Layout and Component Placement
 
-### KiCad Design Progress
-
-The following saved PCB backups document layout states. Their timestamps are backup dates, not necessarily the dates when the original layout work was performed.
-
-| Backup Time | Footprints | Routed Segments | Vias |
-|---|---:|---:|---:|
-| 11:26 AM | 57 | 0 | 0 |
-| 11:36 AM | 57 | 0 | 0 |
-| 11:47 AM | 57 | 0 | 0 |
-
-At this stage, the board contains 57 footprints. Routing has not been completed in these PCB versions.
-
-The next step is to connect the components according to the schematic while accounting for trace width, clearance, and power distribution.
-
-### Routing Considerations
-
-The power traces need to be able to handle the expected current without causing excessive voltage drops.
-
-The resistance of a copper trace can be calculated using:
-
-$$
-R = \rho \frac{L}{wt}
-$$
-
-*Equation (7)*
-
-Where:
-
-- rho = resistivity of copper
-- L = trace length
-- w = trace width
-- t = copper thickness
-
-The voltage drop across the trace is:
-
-$$
-V_{\mathrm{drop}} = IR
-$$
-
-*Equation (8)*
-
-Increasing the trace width reduces resistance and voltage drop. This is especially important for the power connections.
-
----
-
-## September 28, 2026 - PCB Routing
-
-### PCB Routing Progress
-
-Five PCB backups were saved throughout the routing process. The first and last backups show the following progress:
-
-| Parameter | First Backup | Last Backup |
-|---|---:|---:|
-| Footprints | 57 | 57 |
-| Routed segments | 267 | 758 |
-| Vias | 64 | 171 |
-
-The routed segment count increased by 491 and the via count by 107.
-
-The number of components remained the same throughout these revisions.
-
-These counts show the progress of the PCB routing but do not necessarily indicate that every connection has been completed correctly.
-
-### Verification Plan
-
-Once routing is complete, we need to use the KiCad Design Rules Checker (DRC) to check for:
-
-- Unconnected nets.
-- Copper clearance violations.
-- Shorted connections.
-- Incorrect trace widths.
-- Footprint and pad connection issues.
-
-We also need to compare the final PCB layout against the schematic before submitting it for manufacturing.
-
----
-
-## September 29, 2026 - PCB Refinement and Interface Research
-
-### PCB Refinement
-
-The PCB layout continued to be refined following the previous routing work.
-
-Four PCB backups from this date contain the following routing statistics:
-
-| Parameter | September 28 | September 29 |
-|---|---:|---:|
-| Footprints | 57 | 57 |
-| Routed segments | 758 | 773 |
-| Vias | 171 | 173 |
-
-The latest backup added 15 routed segments and two vias.
-
-The routing statistics show smaller changes compared to the previous PCB revisions.
-
-### Google Calendar API Research
-
-I researched the Google Calendar Events API to determine how we can retrieve upcoming events for each user.
-
-The information we need from each calendar event includes:
-
-- Event name
-- Event start time
-- Event location
-
-The event start time and location will be used to calculate when the user needs to leave.
-
-We also need to account for events that do not have a location or have missing information.
-
-The ESP32 will need an internet connection to retrieve calendar information and update the displayed events.
-
-### References
-
-- [Google Calendar API - Events](https://developers.google.com/workspace/calendar/api/v3/reference/events)
-- [ESP32 HUB75 MatrixPanel DMA Library](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA)
-
----
-
-## September 30, 2026 - Physical Design and Audio Subsystem
-
-### Physical Design
-
-We want the final product to be a wall-mounted board that household members can place near their front door.
-
-The physical design will consist of:
-
-- Two adjacent 64x64 RGB LED matrices.
-- Six individual key hooks.
-- Status LEDs associated with the key hooks.
-- A speaker for departure alerts.
-- A custom PCB to control the system.
-- An enclosure to hold the electronics and wiring.
-
-Each user will have their own section on the display and a corresponding key hook below the display.
-
-Although our minimum requirement is to support three users, we want the physical design to accommodate up to six users.
-
-![Physical Appearance Concept](visuals/figure01_physical_design.png)
-
-*Figure 1: Physical appearance concept for the Household Smart Scheduler.*
+## September 30, 2026 - Display Design and Audio Subsystem
 
 ### Display Layout
 
@@ -363,31 +176,22 @@ $$
 W_{\mathrm{user}} = \frac{128}{6} \approx 21.33
 $$
 
-*Equation (9): Available display width per user in pixels*
 
 We will allocate approximately 20 pixels to each user when all six user positions are active. The remaining pixels can be used for spacing and separating the individual sections.
 
 Each section will contain the user's initial and countdowns for bus, car, and walking.
 
-### Key Hook Mechanism
+### Key Detection Interface
 
-We are planning to use spring-loaded key hooks with mechanical switches to detect whether keys are present.
+The ESP32 will use the input signals from the key hook
+microswitches to determine whether each user's keys are present.
 
-When keys are placed on a hook, their weight will cause the hook mechanism to move and change the state of the corresponding switch.
+The MCP23017 I/O expander will allow the ESP32 to monitor
+multiple microswitch inputs without requiring a separate
+GPIO pin for every switch.
 
-When the keys are removed, the spring will return the hook to its original position.
-
-The MCP23017 I/O expander will allow the ESP32 to monitor multiple key switches without requiring a separate microcontroller GPIO pin for every input.
-
-Some considerations for the mechanical design include:
-
-- The hook should support different weights of keys.
-- The spring should return the hook to its original
-  position when the keys are removed.
-- The switch should reliably distinguish between
-  key-present and key-removed states.
-- Repeated use should not damage the switch or hook.
-- The hook should be easy for the user to access.
+The firmware will use these inputs to determine whether
+departure alerts should be activated or stopped.
 
 ### Audio Subsystem
 
@@ -423,7 +227,6 @@ The ESP32-S3 will act as the central controller and coordinate communication bet
 
 ![System Block Diagram](visuals/figure02_block_diagram.png)
 
-*Figure 2: Communication paths between the subsystems and external devices.*
 
 ### Subsystem Communication
 
@@ -439,33 +242,6 @@ Each subsystem requires a different method of communication with the central con
 | Phone notifications | Wi-Fi |
 | Firmware programming | USB |
 
-One advantage of using these different interfaces is that we can separate the functionality of the subsystems while controlling everything through the ESP32.
-
-### Power Subsystem
-
-The power subsystem will provide a regulated 5V supply to the system.
-
-The RGB matrices and audio amplifier will operate using the 5V rail. A voltage regulator will provide 3.3V to the ESP32 and low-voltage logic components.
-
-All subsystems must share a common ground.
-
-The electrical power consumed by a component can be calculated using:
-
-$$
-P = VI
-$$
-
-*Equation (10): Electrical power*
-
-The total current drawn from the power supply will depend on the current requirements of each subsystem.
-
-$$
-I_{\mathrm{total}} = I_{\mathrm{display}} + I_{\mathrm{PCB}} + I_{\mathrm{audio}}
-$$
-
-*Equation (11): Estimated total supply current*
-
-The RGB matrices are expected to consume the most power, especially when displaying bright colors across both panels.
 
 ### Subsystem Verification Planning
 
@@ -505,16 +281,6 @@ The following components are being considered for our system:
 | USB-C connector | Firmware programming |
 | 5V external power supply | Main system power |
 
-When selecting components, I need to consider:
-
-- Operating voltage.
-- Maximum current requirements.
-- Communication interfaces.
-- Package and footprint compatibility.
-- Component availability.
-- Soldering difficulty.
-- Compatibility with the other subsystems.
-
 ### Voltage Regulator Considerations
 
 A linear voltage regulator dissipates power when converting a higher input voltage to a lower output voltage.
@@ -525,15 +291,6 @@ $$
 P_{\mathrm{loss}} = (V_{\mathrm{in}} - V_{\mathrm{out}})I_{\mathrm{out}}
 $$
 
-*Equation (12): Voltage regulator power dissipation*
-
-For example, if the regulator supplies 300mA:
-
-$$
-P_{\mathrm{loss}} = (5 - 3.3)(0.3) = 0.51\ \mathrm{W}
-$$
-
-This example shows why the current rating and thermal characteristics of the regulator are important.
 
 The ideal efficiency of a linear regulator, ignoring its quiescent current, is approximately:
 
@@ -541,7 +298,6 @@ $$
 \eta = \frac{3.3}{5} \times 100\% = 66\%
 $$
 
-*Equation (13): Approximate linear regulator efficiency*
 
 We need to make sure the selected regulator can handle the ESP32 current requirements, especially during Wi-Fi communication.
 
@@ -575,15 +331,12 @@ $$
 e_t = |t_{\mathrm{actual}} - t_{\mathrm{departure}}|
 $$
 
-*Equation (14): Departure transition timing error*
-
 The difference between the visual and audio alert start times can be calculated using:
 
 $$
 e_{\mathrm{sync}} = |t_{\mathrm{visual}} - t_{\mathrm{audio}}|
 $$
 
-*Equation (15): Visual and audio synchronization error*
 
 Both timing errors should be no greater than 100ms.
 
@@ -597,20 +350,7 @@ The reviewed PCB layout specifies two 74AHCT244 logic level buffers, designated 
 
 These buffers are responsible for interfacing the 3.3V ESP32 signals with the 5V RGB matrix signals.
 
-The PCB footprint for these components is:
-
-`SOIC-20W_7.5x12.8mm_P1.27mm`
-
 One of the components I initially considered was the SN74HCT244QPWRG4Q1. However, this component uses a TSSOP-20 package, which does not match our PCB.
-
-| Parameter | Required Footprint | Incorrect Component |
-|---|---|---|
-| Package | SOIC-20W | TSSOP-20 |
-| Pin count | 20 | 20 |
-| Pin pitch | 1.27mm | 0.65mm |
-| Compatibility | Compatible | Incompatible |
-
-The pin pitches differ by 0.62 mm.
 
 Although both components have 20 pins, the difference in spacing prevents the TSSOP component from being properly soldered onto the SOIC footprint.
 
@@ -624,16 +364,6 @@ The design document originally referenced an AP2112K 3.3V regulator. However, th
 
 I also considered the LD1117S33CTR, but this component uses a SOT-223 package and is not a direct replacement for the TO-220 footprint.
 
-| Regulator | Output Voltage | Package |
-|---|---|---|
-| AP2112K-3.3 | 3.3V | SOT-23-5 |
-| LD1117S33CTR | 3.3V | SOT-223 |
-| LM3940IT-3.3 | 3.3V | TO-220-3 |
-
-The regulator footprint on our PCB is:
-
-`Package_TO_SOT_THT:TO-220-3_Vertical`
-
 The intended LM3940 pin assignments are:
 
 | Pin | Function |
@@ -641,12 +371,6 @@ The intended LM3940 pin assignments are:
 | 1 | 5V input |
 | 2 | Ground |
 | 3 | 3.3V output |
-
-The schematic symbol references an L7805, while the component value specifies LM3940-3.3.
-
-This is something we need to account for when reviewing the schematic and purchasing the regulator.
-
-I identified the LM3940IT-3.3/NOPB as a candidate that matches the required package and output voltage.
 
 ### Regulator Capacitor Requirements
 
@@ -670,8 +394,6 @@ A capacitor with the correct capacitance may still be unsuitable if its ESR is o
 | R1, R2 | 5.1k ohm resistor | 0805 | 2 |
 | R8, R9 | 10k ohm resistor | 0805 | 2 |
 | R12-R17 | 470 ohm resistor | 0805 | 6 |
-
-The MCP23017 I/O expander also needs to match the SOIC-28W footprint specified on the PCB.
 
 ---
 
@@ -708,14 +430,6 @@ The firmware needs to assign GPIO pins to the following HUB75 signals:
 - LAT
 - OE
 
-The total number of required display control signals is:
-
-$$
-N_{\mathrm{GPIO}} = 6 + 5 + 3 = 14
-$$
-
-*Equation (16): Number of HUB75 control signals*
-
 The GPIO assignments in the firmware must match the physical connections on the PCB.
 
 Incorrect GPIO assignments could result in incorrect colors, distorted images, flickering, or no display output.
@@ -739,8 +453,6 @@ The display code should calculate the starting horizontal position of each user 
 $$
 x_i = iW_{\mathrm{user}}
 $$
-
-*Equation (17): Horizontal starting position of user region i*
 
 For example, using 21-pixel-wide user regions:
 
@@ -768,7 +480,7 @@ The main scheduling states are:
 | LEAVE_NOW | Departure timestamp is reached | Red |
 | LATE | Departure timestamp has passed | Late departure warning |
 
-The remaining time is calculated using Equation (2).
+The remaining time is calculated using:
 
 The NORMAL state occurs when:
 
@@ -776,7 +488,6 @@ $$
 t_{\mathrm{remaining}} > t_{\mathrm{warning}}
 $$
 
-*Equation (18): Normal state condition*
 
 The APPROACHING state occurs when:
 
@@ -784,7 +495,6 @@ $$
 0 < t_{\mathrm{remaining}} \leq t_{\mathrm{warning}}
 $$
 
-*Equation (19): Approaching state condition*
 
 The departure alert becomes eligible when:
 
@@ -792,7 +502,6 @@ $$
 t_{\mathrm{remaining}} \leq 0
 $$
 
-*Equation (20): Departure alert condition*
 
 The firmware will need to distinguish the initial LEAVE_NOW transition from the subsequent LATE state to prevent repeatedly triggering the same alert.
 
@@ -848,7 +557,7 @@ Additional power testing is still required when both RGB matrices and the speake
 | USB communication | ESP32 recognized by computer | Passed |
 | Firmware upload | Program uploads successfully | Passed |
 | Firmware execution | ESP32 executes uploaded program | Passed |
-| Serial communication | Debugging information accessible | Confirmed |
+| Serial communication | Debugging information accessible | Passed |
 | Display initialization | RGB matrices produce output | Pending |
 | Audio playback | Speaker produces music | Pending |
 
@@ -858,8 +567,8 @@ Additional power testing is still required when both RGB matrices and the speake
 |---|---|
 | PCB assembly | Completed |
 | Initial PCB power verification | Completed |
-| ESP32 programming | Functional |
-| RGB display firmware | Initial implementation completed |
+| ESP32 programming | Completed |
+| RGB display firmware | Pending |
 | Physical RGB display output | Troubleshooting required |
 | Speaker playback | Troubleshooting required |
 | Complete system integration | Pending |
@@ -870,11 +579,12 @@ Additional power testing is still required when both RGB matrices and the speake
 
 ### Team Responsibilities
 
-| Team Member | Main Responsibilities |
-|---|---|
-| Shailee | PCB assembly, component selection, ESP32 configuration, RGB display firmware |
-| Amanda | Audio alerts, text notifications, scheduling firmware integration |
-| Maddy | Physical audio circuitry, 3D-printed hooks, frame brackets |
+### Individual Responsibilities
+
+My main responsibilities include PCB component selection,
+PCB assembly, power verification, ESP32 programming,
+RGB display development, scheduling logic, phone notifications, and subsystem
+integration.
 
 All three of us will work together on final assembly and system-level verification.
 
@@ -907,7 +617,6 @@ $$
 e_T = |T_{\mathrm{calculated}} - T_{\mathrm{reference}}|
 $$
 
-*Equation (21): Departure calculation error*
 
 The acceptable calculation error is:
 
@@ -915,7 +624,6 @@ $$
 e_T \leq 60\ \mathrm{s}
 $$
 
-*Equation (22): Maximum allowable departure calculation error*
 
 The following values can be used as controlled test inputs.
 
@@ -931,16 +639,7 @@ These reference values will allow us to test whether the firmware correctly main
 
 The audio subsystem needs to produce a noticeable music alert when the controller enters LEAVE_NOW.
 
-The speaker output must be between 65 dBA and 85 dBA when measured at a distance of 1 meter.
-
-The acceptable sound level range is:
-
-$$
-65 \leq L_A \leq 85\ \mathrm{dBA}
-$$
-
-*Equation (23): Acceptable speaker sound level*
-
+The acceptable sound level range is between 65 and 85 dBA 1 meter away.
 We also need to verify that the visual and audio alerts begin within 100ms of the state transition and within 100ms of each other.
 
 These tests will be performed after basic speaker playback is functioning.
@@ -994,9 +693,7 @@ For Users A and C, I need to determine whether there are upcoming events that me
 
 Another issue I encountered was that the ESP32 continued displaying the NO_EVENT state even when scheduling information was returned.
 
-The Google Apps Script response for User A contained a field named:
-
-`leaveEpoch`
+The Google Apps Script response for User A contained a field named leaveEpoch
 
 However, the ESP32 firmware expected three separate departure timestamp fields:
 
@@ -1041,7 +738,6 @@ $$
 t_{\mathrm{remaining}} = t_{\mathrm{leaveEpoch}} - t_{\mathrm{currentEpoch}}
 $$
 
-*Equation (24): Remaining time using epoch timestamps*
 
 The remaining time can be converted to minutes using:
 
@@ -1049,7 +745,6 @@ $$
 t_{\mathrm{minutes}} = \frac{t_{\mathrm{remaining}}}{60}
 $$
 
-*Equation (25): Conversion from seconds to minutes*
 
 For example, if the departure timestamp is 900 seconds ahead of the current timestamp:
 
@@ -1094,7 +789,6 @@ $$
 e_V = \frac{|5.3 - 5.0|}{5.0} \times 100\% = 6\%
 $$
 
-*Equation (26): Measured matrix supply voltage deviation*
 
 Our design specifies a maximum voltage deviation of 5%.
 
@@ -1104,7 +798,6 @@ $$
 V_{\mathrm{excess}} = 5.3 - 5.25 = 0.05\ \mathrm{V}
 $$
 
-*Equation (27): Voltage above the specified upper limit*
 
 Although both matrices are receiving power, the measured voltage is slightly outside our specified range.
 
@@ -1161,7 +854,6 @@ Matrix 1 OUTPUT
 Matrix 2 INPUT
 ```
 
-*Figure 4: Intended HUB75 signal connection path.*
 
 Both matrices also require their own connections to the external 5V power supply and common ground.
 
@@ -1257,7 +949,6 @@ External Power Supply
   Unpowered RGB Matrix
 ```
 
-*Figure 5: Suspected unintended current path through the HUB75 interface.*
 
 The exact current path has not been confirmed.
 
@@ -1288,7 +979,6 @@ Since Matrix 1 operates independently, I want to compare the connections and con
 
 ![RGB matrix troubleshooting](visuals/figure14_matrix_debugging.png)
 
-*Figure 6: Unexpected vertical lines and incomplete RGB matrix output observed during display troubleshooting before final system integration.*
 
 ### Troubleshooting Summary
 
@@ -1339,7 +1029,6 @@ The display layout can be represented as follows:
                  64 Pixels High
 ```
 
-*Figure 7: Conceptual six-position RGB display layout.*
 
 ### Display Update Function
 
@@ -1412,7 +1101,6 @@ $$
 x_{\mathrm{end}} = 86 + 21 - 1 = 106
 $$
 
-*Equation (28): Final horizontal coordinate of the test rectangle*
 
 This rectangle is within the boundaries of the combined 128x64 display.
 
@@ -1424,15 +1112,12 @@ $$
 0 \leq x \leq 63
 $$
 
-*Equation (29): Valid single-panel horizontal coordinates*
 
 The valid horizontal coordinates for two cascaded matrices are:
 
 $$
 0 \leq x \leq 127
 $$
-
-*Equation (30): Valid dual-panel horizontal coordinates*
 
 This means that the rectangle test requires the second panel to be visible.
 
@@ -1457,7 +1142,6 @@ Draw section dividers
 Display completed frame
 ```
 
-*Figure 8: Intended display rendering sequence.*
 
 The screen should be cleared before drawing the updated information, not after the frame has been completed.
 
@@ -1482,7 +1166,7 @@ $$
 t_{\mathrm{minutes}} = \frac{139}{60} \approx 2.32
 $$
 
-*Equation (31): Conversion of an observed countdown to minutes*
+
 
 This is approximately 2 minutes and 19 seconds remaining before departure.
 
@@ -1495,12 +1179,6 @@ I also observed the following value for users without valid scheduling informati
 `-2147483648`
 
 This value corresponds to the minimum value of a signed 32-bit integer.
-
-$$
-INT32_{\mathrm{min}} = -2^{31} = -2147483648
-$$
-
-*Equation (32): Minimum signed 32-bit integer value*
 
 This value should not be displayed as a normal departure countdown.
 
@@ -1528,7 +1206,6 @@ $$
 t_{\mathrm{remaining}} = T_{\mathrm{departure}} - T_{\mathrm{current}}
 $$
 
-*Equation (33): Remaining time used for notification scheduling*
 
 For a departure time of 2:00 PM, the expected notification schedule would be:
 
@@ -1539,6 +1216,21 @@ For a departure time of 2:00 PM, the expected notification schedule would be:
 | Late reminder | 2:05 PM |
 
 These are calculated reference times that can be used during notification testing.
+
+### ntfy Integration
+
+We used ntfy to send phone notifications to individual users.
+Each user has a separate ntfy topic that they can subscribe
+to on their phone.
+
+The ESP32 sends an HTTP POST request to the corresponding
+topic when a departure notification is triggered. This allows
+users to receive reminders even when they are not near the
+display.
+
+I worked on integrating these requests with the scheduling
+state machine and preventing duplicate notifications when
+calendar information is refreshed.
 
 ### Duplicate Notification Issue
 
@@ -1603,7 +1295,6 @@ Retrieve updated event information
        Evaluate notifications
 ```
 
-*Figure 9: Intended notification state tracking during calendar refreshes.*
 
 ### Blocking Execution Analysis
 
@@ -1631,7 +1322,6 @@ Process audio and notifications
 Repeat
 ```
 
-*Figure 10: Sequential execution structure with blocking network requests.*
 
 If the departure timestamp occurs while the controller is waiting for an HTTP response, the departure alert may not be processed until the request finishes.
 
@@ -1641,15 +1331,12 @@ $$
 e_{\mathrm{alert}} = |T_{\mathrm{actualAlert}} - T_{\mathrm{expectedAlert}}|
 $$
 
-*Equation (34): Departure alert timing error*
-
 Our design requires the local visual and audio alerts to begin within 100ms of the departure state transition.
 
 $$
 e_{\mathrm{alert}} \leq 0.1\ \mathrm{s}
 $$
 
-*Equation (35): Maximum allowable local alert timing error*
 
 For example, if a blocking network request delays processing by 2 seconds, the potential delay is:
 
@@ -1657,7 +1344,6 @@ $$
 \frac{2}{0.1} = 20
 $$
 
-*Equation (36): Example delay relative to the allowable alert timing error*
 
 This hypothetical delay is 20 times greater than the allowable timing error.
 
@@ -1691,7 +1377,7 @@ The proposed architecture includes:
     +--- Notification Queue --+
 ```
 
-*Figure 11: Proposed separation of time-sensitive operations and network communication.*
+
 
 This architecture should allow the display and scheduling logic to continue operating while network requests are being processed.
 
@@ -1851,7 +1537,7 @@ When these operations execute sequentially, the calendar request can delay the s
     +-- Speaker Task
 ```
 
-*Figure 12: Proposed concurrent firmware architecture using FreeRTOS tasks and queues.*
+
 
 ### Shared Data Protection
 
@@ -1915,29 +1601,10 @@ The final firmware architecture separates local hardware operations from network
      +-- Audio Playback
 ```
 
-*Figure 13: Final conceptual firmware architecture.*
+
 
 The main control logic processes the local hardware and scheduling operations independently of the external network requests.
 
-### Key Detection Integration
-
-The final system uses an MCP23017 GPIO expander to process the microswitch inputs associated with the individual key hooks.
-
-Each hook detects whether a user's keys are present or absent.
-
-The corresponding indicator LED provides visual feedback regarding the hook status.
-
-Mechanical switches can produce several rapid electrical transitions when pressed or released.
-
-To prevent these transitions from being interpreted as multiple key events, the firmware uses a debounce interval of 40ms.
-
-$$
-T_{\mathrm{debounce}} = 40\ \mathrm{ms} = 0.04\ \mathrm{s}
-$$
-
-*Equation (37): Configured microswitch debounce interval*
-
-The input must remain stable for the configured debounce interval before the firmware accepts the updated key status.
 
 ### Audio and Key Hook Integration
 
@@ -2047,11 +1714,11 @@ Monitor key hook status
 Stop music when active keys are removed
 ```
 
-*Figure 14: Final end-to-end system operation.*
+
 
 ![Final Household Smart Scheduler](visuals/figure15_final_system.png)
 
-*Figure 15: Completed Household Smart Scheduler with two integrated RGB matrices, six user sections, transportation countdowns, key hooks, and LED status indicators.*
+
 
 ---
 
@@ -2084,7 +1751,7 @@ The completed system operated successfully during final testing. Original indivi
 
 ![Phone notification verification](visuals/figure16_phone_notifications.png)
 
-*Figure 16: Successful delivery of driving departure and LEAVE NOW notifications through ntfy.*
+
 
 The screenshot demonstrates successful notification delivery to User A.
 
@@ -2092,7 +1759,7 @@ The screenshot demonstrates successful notification delivery to User A.
 
 My main contributions throughout the semester included:
 
-- PCB component selection, layout, and assembly.
+- PCB component selection and soldering.
 - Component footprint and pin assignment verification.
 - PCB power testing using a digital multimeter.
 - ESP32-S3 configuration and programming.
@@ -2100,9 +1767,13 @@ My main contributions throughout the semester included:
 - Multi-user countdown rendering and color transitions.
 - Matrix flickering and power troubleshooting.
 - Scheduling state machine development.
-- Calendar and notification integration.
+- Google Calendar and Google Maps integration.
+- Phone notification integration.
 - FreeRTOS implementation.
-- Assistance with audio and key hook integration.
+- Microswitch input processing in firmware.
+- Integration of microswitch signals with departure alerts.
+- User configuration website development
+- Implementation of phone notifications on ntfy.
 - Final system testing and verification.
 
 ### Engineering Reflection
@@ -2121,7 +1792,7 @@ Our team successfully developed a functional Household Smart Scheduler that comb
 
 The final device supports six user positions and integrates all major hardware and software subsystems.
 
-This project strengthened my understanding of PCB development, embedded programming, hardware troubleshooting, concurrent firmware, and system integration.
+This project strengthened my understanding of PCB assembly, embedded programming, hardware troubleshooting, concurrent firmware, and system integration.
 
 
 ---
